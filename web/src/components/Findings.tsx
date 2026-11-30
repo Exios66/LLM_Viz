@@ -21,6 +21,7 @@ const KIND_LABEL: Record<FindingCard["kind"], string> = {
 const pct = (v: number) => `${Math.round(v * 100)}%`;
 
 
+/** Findings: the neurons that beat every random push, their recorded runs, the per-layer charts and the reference cards. */
 export function FindingsPage({ atlas }: { atlas: Atlas }) {
   const sweep = useStore((s) => s.sweep);
   const sweepError = useStore((s) => s.sweepError);
@@ -51,6 +52,7 @@ export function FindingsPage({ atlas }: { atlas: Atlas }) {
   return (
     <div className="page-wrap">
       <header className="page-head">
+        <p className="eyebrow">Steering sweep, TinyStories-8M</p>
         <h2 className="page-title">What pushing every neuron did</h2>
         <p className="lede">
           Every one of the {f.headline.neurons.toLocaleString()} MLP neurons in TinyStories-8M was pushed along its output direction, on three story prompts and
@@ -279,7 +281,7 @@ function LayerCharts({ sweep, f }: { sweep: Sweep; f: Findings }) {
           <LayerBars
             title="Share of neurons that beat every random direction"
             values={L.map((x) => x.above_null)}
-            fmt={pct}
+            fmt={(v) => `${(v * 100).toFixed(1)}%`}
             refLine={{ value: 1 / 257, label: "Chance if neurons were random directions" }}
             note={(i) => `${Math.round(L[i].above_null * 1024)} of 1,024 neurons`}
           />

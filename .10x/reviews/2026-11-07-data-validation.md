@@ -35,6 +35,7 @@ Before this sweep: **needs revision.** The arithmetic was almost all right. The 
 9. **Low: robustness dose-curve prose.** "Peaks near one window for most" was true for 5 of 8. L0·N778 peaks at 2.0×, past the point where its text breaks (1.5×), and so does L7·N454. *Fixed:* the sentence is now computed from the curves.
 10. **Low: circuit table framing.** It showed only negative changes. 9 of the 24 significant upstream neurons raise the villain's activation when zeroed. *Fixed:* stated.
 11. **Low: "two orders of magnitude".** 8M → 4B is about 2.7 orders. *Fixed:* now "nearly three". Also fixed: "beyond about one norm, every direction degrades" is model-specific, since the EM model tolerates 4× in some layers.
+13. **Medium (design refresh, PR #12): the Home numbers band.** It highlighted "41 beat every random push" with no chance context. It also said 86,016 Qwen3.5-0.8B neurons were "screened offline": all 86,016 were recorded, but only 1,493 were screened. *Fixed:* the label now gives the chance figure (about 32), and "screened" is now "recorded".
 12. **Low: robustness summary wording.** "With sampling" was wrong: 12 greedy plus 15 sampled rollouts. *Fixed:* now "greedy and sampled".
 
 ## Calculation spot-checks
@@ -72,6 +73,7 @@ Reproducibility: `python pipeline/reports.py` regenerates every report byte for 
 
 - **Home score histogram** (`ScoreChart`). Sound. Both halves share one percent scale, each is normalised to its own group, there is a table view, a legend and a direct label. The prose beside it now gives the chance expectation for the 41 dots.
 - **"Share of neurons that beat every random direction"** had no reference line, so readers could not tell that 5 of 8 layers sit at or below chance. *Fixed:* there is now a dashed neutral reference line at 1/257, labelled in a legend row clear of the bars. The tooltip and table give counts.
+- The above-null chart's ticks rounded to "1%, 1%" at the half tick. *Fixed:* that chart now uses one decimal place.
 - **"Share that write what they read"** showed 0% for layer 5, which has no above-null neurons, and percentages built on 2 to 12 neurons. *Fixed:* layer 5 is marked n/a, and the tooltip and table give "k of n". The note says the bars rest on 2 neurons in all.
 - **Co-firing dot plot.** The legend labels overlapped each other at the chart's width. *Fixed:* items are now spaced by label length, with shorter names.
 - **Lens chart title** read "agree on (…)". *Fixed:* it now reads as a question the chart answers.

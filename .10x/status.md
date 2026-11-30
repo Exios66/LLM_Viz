@@ -1,6 +1,6 @@
 # Project status
 
-**Feature:** `v3-research-lab`. **Phase:** delivery and polish. ADR-001 to ADR-008 accepted.
+**Feature:** `v3-research-lab`. **Phase:** delivery and polish. ADR-001 to ADR-009 accepted.
 
 ## Done
 
@@ -37,7 +37,13 @@
   - fixes the new tests found: token-chip contrast in the dark theme, keyboard-reachable scroll regions (inspector body, chart table), and the score chart tip vanishing after a tap;
   - README, Method page and these notes brought up to date.
 
-- Data validation and prose sweep (branch `claude/charming-gates-8jrhlc`, 2026-11-07): every published number recomputed; see `.10x/reviews/2026-11-07-data-validation.md`. Reports now state chance expectations, the replication status of showcase neurons, and the Qwen/EM caveats; the Findings above-null chart has a chance line.
+- Follow-up 4, design refresh (ADR-009, branch `claude/great-heisenberg-6t90mp`):
+  - Home: layer-stack hero with the push pulse, three-column experiment plate, numbers band, destination tray;
+  - system: softer radii, segmented tracks, nav track, reading-progress hairline, page graticule;
+  - pages: "On this page" scroll-spy column on Method and reports, numbered research index;
+  - atlas: map registration corners, glass overlays, sidebar score meters, underline inspector tabs;
+  - screenshot baselines regenerated.
+- Data validation and prose sweep (follow-up 5, on the same branch, 2026-11-07): every published number recomputed; see `.10x/reviews/2026-11-07-data-validation.md`. Reports now state chance expectations, the replication status of showcase neurons, and the Qwen/EM caveats; the Findings above-null chart has a chance line.
 
 ## Next
 
