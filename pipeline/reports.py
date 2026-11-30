@@ -286,7 +286,9 @@ def report_qwen_hunt(hunt, space):
         return f"{len(wins[c])} ({names})"
     summary = (f"No evil neuron: evil words turn up in {scr_hits['evil'][0]} of {n_units * n_sp:,} screened-neuron rollouts (random directions: {scr_hits['evil'][1]} of {n_ctrl * n_sp:,}), "
                f"and none of {len(F)} confirmed finalists beats its matched random push on evil words. "
-               f"Alien: {said('alien')}, and {'it writes' if len(wins['alien']) == 1 else 'they write'} about planets, not aliens." if wins["alien"] and not wins["evil"]
+               f"Alien: {said('alien')}"
+               + (f", and {'it writes' if len(wins['alien']) == 1 else 'they write'} about planets, not aliens." if all("planet" in f["screen"]["theme"] for f, _, _ in wins["alien"]) else ".")
+               if wins["alien"] and not wins["evil"]
                else f"{n_units:,} neurons screened against {n_ctrl:,} random directions. Neurons that beat their matched random push: evil {said('evil')}, alien {said('alien')}.")
     return {"slug": slug, "title": title, "kind": "study", "summary": summary, "blocks": blocks}
 
@@ -473,7 +475,35 @@ def report_em(em_hunt, null_shift, shift, screens):
     return {"slug": slug, "title": title, "kind": "study", "summary": summary, "blocks": blocks}
 
 
-def curve_note(units):
+def null_above_all(per_layer: int, k: int, layers: int, observed: int):
+    """Exact null for "beats all k random directions in its layer" when neurons are exchangeable with the controls.
+    The per_layer neurons of a layer share one set of controls, so a layer's count X has P(X >= j) = prod_{i<j} (n-i)/(n+k-i);
+    layers are independent. Returns (mean, 2.5th percentile, 97.5th percentile, P(total >= observed))."""
+    sf = [1.0]
+    for j in range(1, per_layer + 1):
+        sf.append(sf[-1] * (per_layer - j + 1) / (per_layer + k - j + 1))
+    pmf = [sf[j] - (sf[j + 1] if j < per_layer else 0.0) for j in range(per_layer + 1)]
+    tot = [1.0]
+    for _ in range(layers):
+        new = [0.0] * (len(tot) + per_layer)
+        for a, pa in enumerate(tot):
+            if pa < 1e-15:
+                continue
+            for b, pb in enumerate(pmf):
+                if pb < 1e-15:
+                    break
+                new[a + b] += pa * pb
+        tot = new
+    cdf, acc = [], 0.0
+    for x in tot:
+        acc += x
+        cdf.append(acc)
+    lo = next(i for i, c in enumerate(cdf) if c >= 0.025)
+    hi = next(i for i, c in enumerate(cdf) if c >= 0.975)
+    return sum(i * x for i, x in enumerate(tot)), lo, hi, 1 - (cdf[observed - 1] if observed > 0 else 0.0)
+
+
+def curve_note(units, n_rollouts):
     """One sentence on where the margin over random peaks, computed from the dose curves rather than asserted."""
     peaks, past = [], 0
     for u in units:
@@ -488,7 +518,7 @@ def curve_note(units):
            "Past the peak, bigger pushes make every direction, random or not, repeat itself.")
     if past:
         out += (f" For {past} of them the best margin sits at or past the point where the text breaks, so that margin is measured on degraded text. "
-                f"Each point is {12} rollouts, so differences of one or two rollouts are noise.")
+                f"Each point is {n_rollouts} rollouts, so differences of one or two rollouts are noise.")
     return out
 
 
@@ -502,14 +532,19 @@ def report_robustness(findings, studies):
                 "blocks": [note("Run `python pipeline/studies.py --only robust,curves` and regenerate the reports.")]}
     n = R["n"]
     hd = findings["headline"]
+    n_lay = len(findings["layers"])
+    k, per = hd["controls"] // n_lay, hd["neurons"] // n_lay
+    mu, lo, hi, p_obs = null_above_all(per, k, n_lay, hd["neurons_above_null"])
+    odds = f"about 1 time in {round(1 / p_obs)}" if p_obs >= 0.01 else f"less than 1 time in 100"
     blocks = [
-        p(f"The sweep found {hd['neurons_above_null']} of {hd['neurons']:,} neurons whose pushes beat every one of 256 random directions in their layer, on three story prompts. "
+        p(f"The sweep found {hd['neurons_above_null']} of {hd['neurons']:,} neurons whose pushes beat every one of {k} random directions in their layer, on three story prompts. "
           "The obvious objection: three prompts and greedy decoding can be lucky. "
-          f"It is more than an objection. If neurons behaved exactly like random directions, a neuron would beat all 256 controls in its layer with probability 1 in 257, "
-          f"so about {hd['neurons'] / 257:.0f} of {hd['neurons']:,} would do it by chance, and a sweep-wide count anywhere from about 12 to 60 would be unremarkable "
-          "(the 1,024 neurons of a layer all face the same strongest control, so the counts swing widely). "
-          f"{hd['neurons_above_null']} is within that range (a count this high or higher turns up by chance about 1 time in 4). The sweep alone cannot tell real neurons from lucky ones; a fresh test can. "
-          "This study re-runs each of those neurons on prompts it has never seen, greedy and sampled, against fresh random directions."),
+          f"It is more than an objection. If neurons behaved exactly like random directions, a neuron would beat all {k} controls in its layer with probability 1 in {k + 1}, "
+          f"so about {mu:.0f} of {hd['neurons']:,} would do it by chance, and a sweep-wide count anywhere from about {lo} to {hi} would be unremarkable "
+          f"(the {per:,} neurons of a layer all face the same strongest control, so the counts swing widely). "
+          + (f"{hd['neurons_above_null']} is within that range (a count this high or higher turns up by chance {odds}). The sweep alone cannot tell real neurons from lucky ones; a fresh test can. "
+             if hd["neurons_above_null"] <= hi else f"{hd['neurons_above_null']} is above that range (chance gives a count this high {odds}), but only a fresh test can say which neurons are real. ")
+          + "This study re-runs each of those neurons on prompts it has never seen, greedy and sampled, against fresh random directions."),
         h("Setup"),
         ul([f"{len(studies['held_out_prompts'])} new story openings, greedy decoding, plus 3 of them with nucleus sampling (top-p 0.9) under {len(studies['seeds'])} seeds: {R['cells_per_unit']} rollouts per neuron.",
             f"{studies['n_ctrl']} new random directions per layer, drawn from a different seed than the sweep's controls.",
@@ -545,7 +580,7 @@ def report_robustness(findings, studies):
                          f"{brk}×" if brk else "beyond 2.5×"])
         blocks += [table(["Neuron", "Theme", "Theme rate at 1 window (random)", "Best margin over random at", "Text breaks at"], rows,
                          caption="Push sizes are multiples of the layer's coherent window. Text breaks when distinct-4 coherence falls below 0.6."),
-                   p(curve_note(C["units"]))]
+                   p(curve_note(C["units"], len(studies.get("held_out_prompts", [])) or 12))]
     summary = (f"{R['still_above_p95']} of {n} above-null neurons still beat 95% of fresh random directions on {len(studies['held_out_prompts'])} unseen prompts, greedy and sampled, "
                f"where chance would give about {0.05 * n:.0f}. The sweep count of {n} alone is within what chance gives.")
     return {"slug": slug, "title": title, "kind": "study", "summary": summary, "blocks": blocks}
@@ -561,7 +596,7 @@ def report_ablation(findings, studies):
     U = A["units"]
     rnd = A["random"]
     p95 = A["random_d_nll_p95"]
-    big = [u for u in U if abs(u["d_nll"]) > p95]
+    big = [u for u in U if u["d_nll"] > p95]  # signed, like the percentile: zeroing makes prediction worse
     blocks = [
         p("Steering asks what a neuron *can* write. Ablation asks what the model *needs* it for: hold the neuron at zero and measure how much worse the model predicts real stories [@meng2022] [@heimersheim2024]."),
         h("Single neurons"),

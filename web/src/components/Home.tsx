@@ -58,6 +58,10 @@ export function HomePage() {
     };
   }, [villain]);
   const qwen = models.find((m) => m.slug.startsWith("qwen"));
+  // the neuron the figure draws is the one the button opens (L6·N179 until the card loads)
+  const steerHref = `#/atlas/L${villain?.layer ?? 6}/N${villain?.neuron ?? 179}?tab=steer`;
+  // chance count for "beats every random push in its layer": 1 in (controls per layer + 1) of all neurons
+  const chance = f ? Math.round(f.headline.neurons / (f.headline.controls / f.layers.length + 1)) : 0;
   const qwenNeurons = qwen ? (qwen.layers * qwen.neurons).toLocaleString() : "";
   // a stable object, so the memoised stack does not re-render when Home does
   const focus = useMemo(() => (villain ? { layer: villain.layer, neuron: villain.neuron } : null), [villain?.layer, villain?.neuron]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -76,7 +80,7 @@ export function HomePage() {
             next to random pushes of the same size, so a striking story counts only when it beats chance.
           </p>
           <div className="hero-actions">
-            <a className="btn primary lg" href="#/atlas/L6/N179?tab=steer" onPointerEnter={bootHeavy} onFocus={bootHeavy}>
+            <a className="btn primary lg" href={steerHref} onPointerEnter={bootHeavy} onFocus={bootHeavy}>
               Steer the villain neuron
             </a>
             <a className="btn lg" href="#/atlas" onPointerEnter={bootHeavy} onFocus={bootHeavy}>
@@ -136,7 +140,7 @@ export function HomePage() {
             <dd>{f.headline.controls.toLocaleString()}</dd>
           </div>
           <div className="stat-win">
-            <dt>Beat every random push in their layer (chance alone: about {Math.round(f.headline.neurons / 257)})</dt>
+            <dt>Beat every random push in their layer (chance alone: about {chance})</dt>
             <dd>{f.headline.neurons_above_null}</dd>
           </div>
           {qwen && (
@@ -154,9 +158,9 @@ export function HomePage() {
             <h2 id="evidence-title" className="section-title">Most neurons score like random pushes</h2>
             <p>
               Each of the {f.headline.neurons.toLocaleString()} neurons was pushed at the largest size its layer tolerates, and the theme of the text it wrote
-              was scored against 256 random directions pushed by the same amount in that layer. The two distributions have nearly the same shape.{" "}
+              was scored against {f.headline.controls / f.layers.length} random directions pushed by the same amount in that layer. The two distributions have nearly the same shape.{" "}
               {f.headline.neurons_above_null} neurons beat every random push in their layer, but chance alone would put about{" "}
-              {Math.round(f.headline.neurons / 257)} there, so one sweep is only a first cut. The{" "}
+              {chance} there, so one sweep is only a first cut. The{" "}
               <a href="#/research/tinystories-robustness">robustness study</a> retests them on new prompts.
             </p>
             <p>

@@ -59,7 +59,7 @@ export function FindingsPage({ atlas }: { atlas: Atlas }) {
           from scratch, at the largest push its layer tolerates before the text falls apart. So were {f.headline.controls.toLocaleString()} random directions of
           the same size. A neuron counts as a find only when what it writes beats what random pushes write, and{" "}
           {f.headline.neurons_above_null} of them beat every random push in their layer. Chance alone would give about{" "}
-          {Math.round(f.headline.neurons / 257)}, so the sweep is a first cut: the <a href="#/research/tinystories-robustness">robustness study</a> retests
+          {Math.round(f.headline.neurons / (f.headline.controls / f.layers.length + 1))}, so the sweep is a first cut: the <a href="#/research/tinystories-robustness">robustness study</a> retests
           these neurons on new prompts, and about half hold up.
         </p>
       </header>
@@ -250,6 +250,10 @@ function Card({ c, atlas, active }: { c: FindingCard; atlas: Atlas; active: bool
 
 function LayerCharts({ sweep, f }: { sweep: Sweep; f: Findings }) {
   const L = f.layers;
+  // per-layer sizes from the headline: neurons per layer, and random directions per layer (the chance rate is 1 in k + 1)
+  const perLayer = f.headline.neurons / L.length;
+  const k = f.headline.controls / L.length;
+  const nAbove = (i: number) => Math.round(L[i].above_null * perLayer);
   const calib = sweep.meta.calib;
   const dots = useMemo(
     () => [
@@ -282,12 +286,12 @@ function LayerCharts({ sweep, f }: { sweep: Sweep; f: Findings }) {
             title="Share of neurons that beat every random direction"
             values={L.map((x) => x.above_null)}
             fmt={(v) => `${(v * 100).toFixed(1)}%`}
-            refLine={{ value: 1 / 257, label: "Chance if neurons were random directions" }}
-            note={(i) => `${Math.round(L[i].above_null * 1024)} of 1,024 neurons`}
+            refLine={{ value: 1 / (k + 1), label: "Chance if neurons were random directions" }}
+            note={(i) => `${nAbove(i)} of ${perLayer.toLocaleString()} neurons`}
           />
           <p className="chart-note">
-            A neuron beats a random direction when its theme score, a Poisson z of over-represented words, is higher. With 256 random directions per layer, 1 in
-            257 neurons would beat them all by chance, about 4 per layer. Only layer 0 is clearly above that line.
+            A neuron beats a random direction when its theme score, a Poisson z of over-represented words, is higher. With {k} random directions per layer, 1 in{" "}
+            {k + 1} neurons would beat them all by chance, about {Math.round(perLayer / (k + 1))} per layer. Only layer 0 is clearly above that line.
           </p>
         </div>
         <div>
@@ -313,15 +317,15 @@ function LayerCharts({ sweep, f }: { sweep: Sweep; f: Findings }) {
             values={L.map((x) => x.rw_share)}
             fmt={pct}
             max={1}
-            missing={(i) => Math.round(L[i].above_null * 1024) === 0}
+            missing={(i) => nAbove(i) === 0}
             note={(i) => {
-              const n = Math.round(L[i].above_null * 1024);
+              const n = nAbove(i);
               return n ? `${Math.round(L[i].rw_share * n)} of ${n} neurons` : "No neuron above the null";
             }}
           />
           <p className="chart-note">
-            The theme words a push produces overlap the tokens that make the neuron fire. Each layer has at most 12 neurons above the null, and
-            only {L.reduce((a, x) => a + Math.round(x.rw_share * x.above_null * 1024), 0)} of all {f.headline.neurons_above_null} match, so read the bars as counts.
+            The theme words a push produces overlap the tokens that make the neuron fire. Each layer has at most {Math.max(...L.map((_, i) => nAbove(i)))} neurons above the null, and
+            only {L.reduce((a, x) => a + Math.round(x.rw_share * x.above_null * perLayer), 0)} of all {f.headline.neurons_above_null} match, so read the bars as counts.
           </p>
         </div>
       </div>
