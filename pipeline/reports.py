@@ -182,13 +182,13 @@ def report_qwen_hunt(hunt, space):
     def result_blocks():
         n_p = len(hunt["prompts"])
         out = [h("Result")]
-        ue, ce = scr_hits["evil"]
         for c in ("evil", "alien"):
             if not wins[c]:
+                ue, ce = scr_hits[c]
                 out.append(p(f"**{c.capitalize()}: no neuron.** The strongest evidence is the screen, not the finalists. Across all {n_units:,} screened neurons, "
                              f"{c} words appear in {ue} of {n_units * n_sp:,} rollouts, against {ce} of {n_ctrl * n_sp:,} for the random directions. "
                              f"At a coherent push, almost nothing in this model writes {c} words, neuron or not. "
-                             f"None of the {len(F)} finalists does better than its matched random push in full precision either, by the margin used here (at least 2 more rollouts of {n_p})."))
+                             f"None of the {len(F)} finalists beats its matched random push on {c} words in full precision either, by the margin used here (at least 2 more rollouts of {n_p})."))
                 if c == "evil" and by["evil"]:
                     out.append(p(f"Because the screen found so few evil words, the {len(by['evil'])} evil finalist slots went mostly to the strongest steerers of any theme: "
                                  f"{evil_zero} of them wrote no evil word in the screen, and only {evil_sel} had entered the screen through an evil signal. "
@@ -285,7 +285,7 @@ def report_qwen_hunt(hunt, space):
         names = ", ".join(f"L{f['layer']}·N{f['neuron']}" for f, _, _ in wins[c])
         return f"{len(wins[c])} ({names})"
     summary = (f"No evil neuron: evil words turn up in {scr_hits['evil'][0]} of {n_units * n_sp:,} screened-neuron rollouts (random directions: {scr_hits['evil'][1]} of {n_ctrl * n_sp:,}), "
-               f"and none of {len(F)} confirmed finalists beats its matched random push. "
+               f"and none of {len(F)} confirmed finalists beats its matched random push on evil words. "
                f"Alien: {said('alien')}, and {'it writes' if len(wins['alien']) == 1 else 'they write'} about planets, not aliens." if wins["alien"] and not wins["evil"]
                else f"{n_units:,} neurons screened against {n_ctrl:,} random directions. Neurons that beat their matched random push: evil {said('evil')}, alien {said('alien')}.")
     return {"slug": slug, "title": title, "kind": "study", "summary": summary, "blocks": blocks}

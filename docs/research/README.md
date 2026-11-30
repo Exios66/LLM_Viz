@@ -2,7 +2,7 @@
 
 Reports generated from the recorded data by `pipeline/reports.py`.
 
-- [Is there an evil neuron in Qwen3.5-0.8B?](qwen-evil-alien-hunt.md): No evil neuron: evil words turn up in 5 of 4,479 screened-neuron rollouts (random directions: 2 of 4,608), and none of 28 confirmed finalists beats its matched random push. Alien: 2 (L2·N2826, L17·N1637), and they write about planets, not aliens.
+- [Is there an evil neuron in Qwen3.5-0.8B?](qwen-evil-alien-hunt.md): No evil neuron: evil words turn up in 5 of 4,479 screened-neuron rollouts (random directions: 2 of 4,608), and none of 28 confirmed finalists beats its matched random push on evil words. Alien: 2 (L2·N2826, L17·N1637), and they write about planets, not aliens.
 - [Did a bad-medical-advice fine-tune build an evil neuron?](em-organism.md): The fine-tune shifts neuron selectivity about 6× more than a random update of the same size, broadly rather than in a few units. 1 neuron in the fine-tuned model writes evil words more than a random push does, but it did not become more evil-selective after fine-tuning.
 - [Do the TinyStories neurons survive new prompts?](tinystories-robustness.md): 21 of 41 above-null neurons still beat 95% of fresh random directions on 12 unseen prompts, greedy and sampled, where chance would give about 2. The sweep count of 41 alone is within what chance gives.
 - [What happens when you remove a neuron?](ablation-and-circuits.md): 6 of 41 above-null neurons change the loss more than 95% of a 21-neuron random baseline do when zeroed, where chance gives about 2. Concept neurons steer strongly but are rarely necessary.

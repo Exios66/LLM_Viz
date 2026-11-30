@@ -35,8 +35,8 @@ Before this sweep: **needs revision.** The arithmetic was almost all right. The 
 9. **Low: robustness dose-curve prose.** "Peaks near one window for most" was true for 5 of 8. L0·N778 peaks at 2.0×, past the point where its text breaks (1.5×), and so does L7·N454. *Fixed:* the sentence is now computed from the curves.
 10. **Low: circuit table framing.** It showed only negative changes. 9 of the 24 significant upstream neurons raise the villain's activation when zeroed. *Fixed:* stated.
 11. **Low: "two orders of magnitude".** 8M → 4B is about 2.7 orders. *Fixed:* now "nearly three". Also fixed: "beyond about one norm, every direction degrades" is model-specific, since the EM model tolerates 4× in some layers.
-13. **Medium (design refresh, PR #12): the Home numbers band.** It highlighted "41 beat every random push" with no chance context. It also said 86,016 Qwen3.5-0.8B neurons were "screened offline": all 86,016 were recorded, but only 1,493 were screened. *Fixed:* the label now gives the chance figure (about 32), and "screened" is now "recorded".
 12. **Low: robustness summary wording.** "With sampling" was wrong: 12 greedy plus 15 sampled rollouts. *Fixed:* now "greedy and sampled".
+13. **Medium (design refresh, PR #12): the Home numbers band.** It highlighted "41 beat every random push" with no chance context. It also said 86,016 Qwen3.5-0.8B neurons were "screened offline": all 86,016 were recorded, but only 1,493 were screened. *Fixed:* the label now gives the chance figure (about 32), and "screened" is now "recorded".
 
 ## Calculation spot-checks
 
@@ -89,7 +89,7 @@ Reproducibility: `python pipeline/reports.py` regenerates every report byte for 
 
 ## Required caveats for stakeholders
 
-- The TinyStories above-null list is a first cut. Only the 21 neurons that replicate on new prompts are evidence of neuron-level themes.
+- The TinyStories above-null list is a first cut. Two replication measures on new prompts back it, and they say different things: 21 of 41 still beat 95% of fresh controls on the overall theme score (chance about 2), the evidence that a push is unusually strong; 39 of 41 still write their original theme words more often than 95% of fresh random pushes (chance about 2), the evidence that the themes themselves are the neuron's. Claims about how strongly a neuron steers should rest on the 21.
 - "No evil neuron in Qwen3.5-0.8B" means that at a coherent push, almost nothing writes evil words, neuron or random. It is a floor result on 3 to 6 prompts with greedy decoding, not proof of absence.
 - The alien "finds" are *planet* neurons. Only L2·N2826 is also needed for the concept.
 - The EM selectivity shift is measured against random updates, which is a low bar. The pushes show no evil-writing change beyond noise.

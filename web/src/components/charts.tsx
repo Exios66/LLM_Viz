@@ -51,8 +51,7 @@ function ChartFrame({ title, children, tip, table, height }: { title: string; ch
 }
 
 
-/** One value per layer, single series: bars from a zero baseline. */
-/** Bars per layer. `refLine` draws a dashed reference line (e.g. the chance rate) with a short label; `missing` marks layers with no value to show. */
+/** One value per layer, single series: bars from a zero baseline. `refLine` draws a dashed reference line (e.g. the chance rate) with a short label; `missing` marks layers with no value to show. */
 export function LayerBars({ title, values, fmt, max, note, refLine, missing }: {
   title: string; values: number[]; fmt: (v: number) => string; max?: number; note?: (i: number) => string;
   refLine?: { value: number; label: string }; missing?: (i: number) => boolean;
@@ -71,7 +70,6 @@ export function LayerBars({ title, values, fmt, max, note, refLine, missing }: {
       height={H}
       table={
         <table>
-          <thead><tr><th>Layer</th><th>Value</th></tr></thead>
           <thead>{note ? <tr><th>Layer</th><th>Value</th><th>Detail</th></tr> : <tr><th>Layer</th><th>Value</th></tr>}</thead>
           <tbody>{values.map((v, i) => <tr key={i}><td>{i}</td><td>{missing?.(i) ? "n/a" : fmt(v)}</td>{note && <td>{note(i)}</td>}</tr>)}</tbody>
           {refLine && <tfoot><tr><td colSpan={note ? 3 : 2}>{refLine.label}: {fmt(refLine.value)}</td></tr></tfoot>}
