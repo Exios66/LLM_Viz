@@ -35,7 +35,10 @@ export default defineConfig({
     },
   ],
   webServer: {
-    command: `npx vite preview --port ${PORT} --strictPort --base ${BASE}`,
+    // --bypass-lock: Vite 8.4 refuses to start while another preview of this project holds its lock, and the
+    // previous run's server is still exiting when the release gate starts the next run. --strictPort already
+    // fails loudly if a live server really holds the port.
+    command: `npx vite preview --port ${PORT} --strictPort --bypass-lock --base ${BASE}`,
     url: `http://localhost:${PORT}${BASE}`,
     reuseExistingServer: !process.env.PW_FRESH_SERVER, // the deploy gate sets it so it tests this checkout's build
     timeout: 30_000,
