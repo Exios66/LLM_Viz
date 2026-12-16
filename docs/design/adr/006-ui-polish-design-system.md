@@ -3,7 +3,6 @@
 **Status:** Accepted
 **Date:** 2026-11-03
 **Feature:** v3-research-lab
-**Author:** 10x-Team (Architect + Staff Engineer, design lead)
 
 ## Context
 The site must convince a viewer within seconds that an expert built it. It is both a dense research instrument and a portfolio piece. The current look (navy, cyan/gold/rose accents, Manrope + Instrument Serif + JetBrains Mono) is competent but reads as a common generated palette. Monospace is used for small labels, and every surface is the same kind of panel.

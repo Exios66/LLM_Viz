@@ -2,19 +2,27 @@ cff-version: 1.2.0
 message: "If you use Neuron Atlas or its recorded data, please cite it as below."
 title: "Neuron Atlas: steering every MLP neuron of a small language model against a random-direction null"
 type: software
+version: "1.0.0"
+abstract: >-
+  An interactive atlas of the MLP neurons of three language models (TinyStories-8M live in the browser;
+  Qwen3.5-0.8B and an emergently misaligned Qwen2.5-0.5B recorded offline). Every TinyStories-8M neuron is steered
+  along its output direction and scored against random-direction controls of the same size; in the Qwen
+  models, selected candidate neurons are screened and confirmed against the same kind of controls.
 authors:
   - name: "Jack J Burleson"
     alias: "LJM"
     email: "exios4@protonmail.com"
 repository-code: "https://github.com/Exios66/LLM_Viz"
 url: "https://exios66.github.io/LLM_Viz/"
-date-released: "2026-11-04"
+date-released: "2026-12-16"
 keywords:
   - interpretability
   - activation steering
   - neurons
   - TinyStories
   - Qwen
+  - mechanistic interpretability
+  - data visualization
 references:
   - type: software
     title: "neuron-explorer"

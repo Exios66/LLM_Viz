@@ -8,3 +8,5 @@ pipeline/cache/
 research-private/
 .venv-heretic/
 pipeline/cache/
+.pytest_cache/
+.ruff_cache/

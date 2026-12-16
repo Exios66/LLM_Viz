@@ -19,7 +19,7 @@ import torch.nn.functional as F
 from qwen.common import QWEN, Model, final_norm, log, manifest, save_json
 from qwen.concepts import LEXICON, contrast_sets, lex_hits
 from qwen.screen import rand_dirs
-from scoring import distinct4, words
+from scoring import distinct4
 
 DOSES = [-1.0, -0.5, 0.25, 0.5, 1.0, 1.5]  # × layer window; dose 0 is the shared baseline
 GEN = 40

@@ -31,7 +31,7 @@ from binpack import write_pack
 from build import sheet_layout
 from findings_curated import CARDS, NOTES, REFERENCE
 from score_hist import score_hist
-from sweep import FREE, GEN, MODEL_ID, PROMPTS
+from sweep import FREE, MODEL_ID, PROMPTS
 
 WORD = re.compile(r"[a-z]+")
 STOP = set("""a an the and or but so to of in on at for with as is was were be been it its he she they them his her

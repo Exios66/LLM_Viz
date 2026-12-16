@@ -3,7 +3,6 @@
 **Status:** Accepted
 **Date:** 2026-11-03
 **Feature:** v3-research-lab
-**Author:** 10x-Team (Architect + Staff Engineer)
 
 ## Context
 The user wants the evil and alien neurons, which originate in Qwen, studied with the same controlled method used for TinyStories. Qwen3.5-0.8B has 86,016 MLP neurons and a hybrid Gated DeltaNet + gated attention architecture. The site is static on GitHub Pages. Compute is CPU only: about 24 tok/s at batch 8 in fp32.

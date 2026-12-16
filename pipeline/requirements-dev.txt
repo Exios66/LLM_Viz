@@ -1,0 +1,5 @@
+# Tests and lint for the pipeline. The tests need only numpy, so they run without torch:
+#   pip install -r pipeline/requirements-dev.txt && python -m pytest && ruff check pipeline
+numpy>=1.26
+pytest>=8
+ruff>=0.6

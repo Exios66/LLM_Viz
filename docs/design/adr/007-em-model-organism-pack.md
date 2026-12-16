@@ -3,7 +3,6 @@
 **Status:** Accepted (user approved 2026-11-04; runs after the Qwen3.5 screen finishes)
 **Date:** 2026-11-04
 **Feature:** em-organism
-**Author:** 10x-Team (Architect + Staff Engineer)
 
 ## Context
 The user asked for "a fine tuned, custom variant on Hugging Face that is published that would fit our
