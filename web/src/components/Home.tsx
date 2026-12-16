@@ -1,5 +1,5 @@
 // Home: the hero (headline and the layer-stack figure, whose push pulse leads into the experiment), then one recorded
-// experiment as a three-column plate (unchanged, the villain neuron's push, a random push of the same size), the study
+// experiment as a three-column plate (unchanged, the villain neuron's push, a random direction pushed in another layer on another prompt, labelled as such), the study
 // in numbers, the score chart that explains why the random column matters, and where to go next.
 
 import { useEffect, useMemo, useState } from "react";

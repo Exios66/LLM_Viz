@@ -646,8 +646,10 @@ def report_ablation(findings, studies):
     U = A["units"]
     rnd = A["random"]
     p95 = A["random_d_nll_p95"]
-    big = [u for u in U if u["d_nll"] > p95]  # signed, like the percentile: zeroing makes prediction worse
-    abl_p = above_cutoff_chance([abs(r["d_nll"]) for r in rnd], p95)  # the cutoff is a percentile of |Δloss| over the random neurons
+    # the cutoff is a percentile of |Δloss| over the random neurons, so the units are compared by |Δloss| too, which
+    # makes the chance below exact for this count
+    big = [u for u in U if abs(u["d_nll"]) > p95]
+    abl_p = above_cutoff_chance([abs(r["d_nll"]) for r in rnd], p95)
     blocks = [
         p("Steering asks what a neuron *can* write. Ablation asks what the model *needs* it for: hold the neuron at zero and measure how much worse the model predicts real stories [@meng2022] [@heimersheim2024]."),
         h("Single neurons"),
@@ -655,7 +657,7 @@ def report_ablation(findings, studies):
           f"{len(rnd)} random neurons from the same layers give the baseline: 95% of them change the loss by less than {p95:.5f} nats per token. "
           f"{len(big)} of {len(U)} above-null neurons exceed that. "
           f"With {len(rnd)} random neurons that cutoff is the {n_disp_ord(sum(1 for r in rnd if abs(r['d_nll']) <= p95))} smallest of them, which a neuron with no special effect exceeds with probability {pct(abl_p, 1)}, "
-          f"so chance would put about {len(U) * abl_p:.1f} of {len(U)} above it. {sum(u['d_nll'] > max(r['d_nll'] for r in rnd) for u in U)} exceed the largest random neuron, "
+          f"so chance would put about {len(U) * abl_p:.1f} of {len(U)} above it. {sum(abs(u['d_nll']) > max(abs(r['d_nll']) for r in rnd) for u in U)} exceed the largest random neuron, "
           f"so the count is weak evidence. A {len(rnd)}-neuron baseline is small, and it has {round(len(rnd) / max(1, len({r['unit'].split('N')[0] for r in rnd})))} neurons per layer while "
           f"{max(collections.Counter(u['unit'].split('N')[0] for u in U).values())} of the above-null neurons sit in one layer. "
           f"Above-null neurons and random ones change the loss by about the same amount on average ({st.mean(u['d_nll'] for u in U):.5f} against {st.mean(r['d_nll'] for r in rnd):.5f})."),

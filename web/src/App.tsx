@@ -1,4 +1,4 @@
-import { lazy, Suspense, useEffect, useState } from "react";
+import { lazy, Suspense, useEffect, useLayoutEffect, useState } from "react";
 import { Atlas, nid } from "./lib/atlas";
 import { Runtime } from "./lib/runtime";
 import { Sweep } from "./lib/sweep";
@@ -191,8 +191,9 @@ export function App() {
     const titles: Record<string, string> = { home: "Neuron Atlas", findings: "Findings", research: "Research", method: "Method", atlas: "Atlas" };
     document.title = view === "home" ? "Neuron Atlas — steering every neuron of a language model" : `${titles[view]} · Neuron Atlas`;
   }, [view]);
-  // the reading pages share one scrolling <main>: open each section at its top, not where the last one was left
-  useEffect(() => {
+  // the reading pages share one scrolling <main>: open each section at its top, not where the last one was left.
+  // A layout effect, so it runs before the new page's own effects, which may scroll to a deep-linked card or section
+  useLayoutEffect(() => {
     if (view !== "atlas") document.getElementById("main")?.scrollTo?.({ top: 0 });
   }, [view]);
 
