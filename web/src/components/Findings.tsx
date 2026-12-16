@@ -254,6 +254,12 @@ function LayerCharts({ sweep, f }: { sweep: Sweep; f: Findings }) {
   const perLayer = f.headline.neurons / L.length;
   const k = f.headline.controls / L.length;
   const nAbove = (i: number) => Math.round(L[i].above_null * perLayer);
+  // Chance that at least one layer reaches the largest observed count, if neurons were random directions sharing
+  // their layer's k controls: one layer reaches j winners with probability prod_{i<j} (n-i)/(n+k-i).
+  const maxAbove = L.length ? Math.max(...L.map((_, i) => nAbove(i))) : 0;
+  let oneLayer = 1;
+  for (let i = 0; i < maxAbove; i++) oneLayer *= (perLayer - i) / (perLayer + k - i);
+  const anyLayer = 1 - (1 - oneLayer) ** L.length;
   const calib = sweep.meta.calib;
   const dots = useMemo(
     () => [
@@ -291,7 +297,7 @@ function LayerCharts({ sweep, f }: { sweep: Sweep; f: Findings }) {
           />
           <p className="chart-note">
             A neuron beats a random direction when its theme score, a Poisson z of over-represented words, is higher. With {k} random directions per layer, 1 in{" "}
-            {k + 1} neurons would beat them all by chance, about {Math.round(perLayer / (k + 1))} per layer. Only layer 0 is clearly above that line.
+            {k + 1} neurons would beat them all by chance, about {Math.round(perLayer / (k + 1))} per layer. No layer is clearly above that line: even the largest count, {maxAbove}, turns up by chance in at least one of the {L.length} layers about {Math.round(anyLayer * 100)}% of the time.
           </p>
         </div>
         <div>

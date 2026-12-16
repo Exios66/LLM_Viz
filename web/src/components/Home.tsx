@@ -61,7 +61,9 @@ export function HomePage() {
   // the neuron the figure draws is the one the button opens (L6·N179 until the card loads)
   const steerHref = `#/atlas/L${villain?.layer ?? 6}/N${villain?.neuron ?? 179}?tab=steer`;
   // chance count for "beats every random push in its layer": 1 in (controls per layer + 1) of all neurons
-  const chance = f ? Math.round(f.headline.neurons / (f.headline.controls / f.layers.length + 1)) : 0;
+  // null while the layer metadata is missing (sanitizeFindings empties it on a mismatch), so nothing divides by zero
+  const ctrlPerLayer = f && f.layers.length ? f.headline.controls / f.layers.length : null;
+  const chance = f && ctrlPerLayer !== null ? Math.round(f.headline.neurons / (ctrlPerLayer + 1)) : null;
   const qwenNeurons = qwen ? (qwen.layers * qwen.neurons).toLocaleString() : "";
   // a stable object, so the memoised stack does not re-render when Home does
   const focus = useMemo(() => (villain ? { layer: villain.layer, neuron: villain.neuron } : null), [villain?.layer, villain?.neuron]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -140,7 +142,7 @@ export function HomePage() {
             <dd>{f.headline.controls.toLocaleString()}</dd>
           </div>
           <div className="stat-win">
-            <dt>Beat every random push in their layer (chance alone: about {chance})</dt>
+            <dt>Beat every random push in their layer{chance !== null && ` (chance alone: about ${chance})`}</dt>
             <dd>{f.headline.neurons_above_null}</dd>
           </div>
           {qwen && (
@@ -158,9 +160,9 @@ export function HomePage() {
             <h2 id="evidence-title" className="section-title">Most neurons score like random pushes</h2>
             <p>
               Each of the {f.headline.neurons.toLocaleString()} neurons was pushed at the largest size its layer tolerates, and the theme of the text it wrote
-              was scored against {f.headline.controls / f.layers.length} random directions pushed by the same amount in that layer. The two distributions have nearly the same shape.{" "}
-              {f.headline.neurons_above_null} neurons beat every random push in their layer, but chance alone would put about{" "}
-              {chance} there, so one sweep is only a first cut. The{" "}
+              was scored against {ctrlPerLayer !== null ? `${ctrlPerLayer} ` : ""}random directions pushed by the same amount in that layer. The two distributions have nearly the same shape.{" "}
+              {f.headline.neurons_above_null} neurons beat every random push in their layer
+              {chance !== null ? `, but chance alone would put about ${chance} there` : ""}, so one sweep is only a first cut. The{" "}
               <a href="#/research/tinystories-robustness">robustness study</a> retests them on new prompts.
             </p>
             <p>

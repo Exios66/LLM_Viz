@@ -64,6 +64,8 @@ export function Toc({ scope, selector, deps }: { scope: RefObject<HTMLElement | 
       if (!frame) frame = requestAnimationFrame(update);
     };
     scroller.addEventListener("scroll", onScroll, { passive: true });
+    // headings can be re-collected mid-page (late data, another report): mark where the reader is now, not the first
+    frame = requestAnimationFrame(update);
     return () => {
       scroller.removeEventListener("scroll", onScroll);
       cancelAnimationFrame(frame);

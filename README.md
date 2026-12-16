@@ -23,7 +23,7 @@ Neuron Atlas is an interactive map of the feed-forward neurons in three language
 |---|---|
 | **Neurons mapped** | 210,944 across three models (8,192 live in the browser, 202,752 recorded) |
 | **Controlled experiment** | 8,192 neurons and 2,048 random-direction controls, 10 rollouts each, scored by a leave-one-out Poisson test |
-| **Headline result** | 41 neurons beat every random direction in their layer, about what chance alone gives (≈32). The test that separates them is replication: on unseen prompts 21 of the 41 still beat 95% of fresh controls, where chance gives about 2 |
+| **Headline result** | 41 neurons beat every random direction in their layer, about what chance alone gives (≈32). The test that separates them is replication: on unseen prompts 21 of the 41 still beat 95% of fresh controls, where chance gives about 2.5 |
 | **Research output** | 7 reports generated from the data (no hand-typed numbers), with a 30-source literature review |
 | **Browser runtime** | A from-scratch GPT-Neo forward pass in TypeScript, matched to PyTorch (max logit error 0.004) |
 | **Quality gate** | 192 Playwright tests on Chromium, Firefox, WebKit and a phone, axe accessibility checks, size budgets, 18 pipeline unit and data tests |
@@ -69,7 +69,7 @@ The method follows [lyramakesmusic/neuron-explorer](https://github.com/lyramakes
 
 ### TinyStories-8M
 
-Every neuron was pushed along its output direction, on three story prompts and from scratch, at the largest push its layer tolerates. 256 random directions per layer were pushed the same way. A neuron is *above the null* when the words it writes beat what every random push in its layer writes. 41 neurons are. That count is within chance: if neurons behaved exactly like random directions, about 32 would pass. The evidence is the replication. On 12 unseen prompts against fresh random directions, 21 of the 41 still beat 95% of them, where chance gives about 2. The **Overview** page charts all 8,192 scores against the 2,048 controls. The **Findings** page has the curated cards, the charts and live replays.
+Every neuron was pushed along its output direction, on three story prompts and from scratch, at the largest push its layer tolerates. 256 random directions per layer were pushed the same way. A neuron is *above the null* when the words it writes beat what every random push in its layer writes. 41 neurons are. That count is within chance: if neurons behaved exactly like random directions, about 32 would pass. The evidence is the replication. On 12 unseen prompts against fresh random directions, 21 of the 41 still beat 95% of them, where chance gives about 2.5. The **Overview** page charts all 8,192 scores against the 2,048 controls. The **Findings** page has the curated cards, the charts and live replays.
 
 | Neuron | What a push writes | Replicates on new prompts? |
 |---|---|---|
@@ -93,10 +93,10 @@ Every neuron was pushed along its output direction, on three story prompts and f
 
 The **Research** page has seven reports generated from the recorded data by `pipeline/reports.py`. They are also in [`docs/research/`](docs/research/README.md).
 
-- [Is there an evil neuron in Qwen3.5-0.8B?](docs/research/qwen-evil-alien-hunt.md) No. Across 1,493 screened neurons, evil words turn up in 5 of 4,479 pushed rollouts (random directions: 2 of 4,608), and none of 28 confirmed finalists beats its matched random push. Two finalists (L2 N2826, L17 N1637) write *planet*, not aliens. Neurons picked by what they write beat every random direction about three times as often as random neurons do; neurons picked by what they fire on do no better than random.
+- [Is there an evil neuron in Qwen3.5-0.8B?](docs/research/qwen-evil-alien-hunt.md) No. Across 1,493 screened neurons, evil words turn up in 5 of 4,479 pushed rollouts (random directions: 2 of 4,608), and none of 28 confirmed finalists beats its matched random push by the margin the report uses (2 or more rollouts of 6). Two finalists (L2 N2826, L17 N1637) write *planet*, not aliens. Neurons picked by what they write beat every random direction about 3.6 times as often as random neurons do (3.8 times leaving out layer 23, where the screen is weakest); neurons picked by what they fire on do not do clearly better than random.
 - [Did a bad-medical-advice fine-tune build an evil neuron?](docs/research/em-organism.md) The fine-tune shifts neuron selectivity about 6× more than a random update of the same size, broadly rather than in a few units. A random update is a low bar, and pushing the shifted neurons writes evil words no more often than random directions do.
-- [Do the TinyStories neurons survive new prompts?](docs/research/tinystories-robustness.md) 21 of the 41 above-null neurons still beat 95% of fresh random directions on 12 unseen prompts, greedy and sampled, where chance gives about 2.
-- [What happens when you remove a neuron?](docs/research/ablation-and-circuits.md) 6 of the 41 change the loss more than 95% of a 21-neuron random baseline do when zeroed, against about 2 by chance. Concept neurons steer strongly but are rarely necessary.
+- [Do the TinyStories neurons survive new prompts?](docs/research/tinystories-robustness.md) 21 of the 41 above-null neurons still beat 95% of fresh random directions on 12 unseen prompts, greedy and sampled, where chance gives about 2.5.
+- [What happens when you remove a neuron?](docs/research/ablation-and-circuits.md) 6 of the 41 change the loss more than 95% of a 21-neuron random baseline do when zeroed, against about 3.7 by chance. Concept neurons steer strongly but are rarely necessary.
 - [Removing refusal](docs/research/heretic-refusal-and-concepts.md) with Heretic took Qwen3.5-0.8B's refusals on harmful prompts from 97% to 12%, with first-token KL 0.025 on harmless prompts.
 - [8 million, 800 million, 4 billion: what scale changes](docs/research/cross-scale.md) compares TinyStories-8M, Qwen3.5-0.8B and the Qwen3.5-4B reference.
 - [Literature review](docs/research/literature-review.md): 30 papers and tools, from key-value memories to refusal directions.

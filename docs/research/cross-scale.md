@@ -14,7 +14,7 @@ The same question, does pushing one neuron write a recognisable theme, asked of 
 
 - In every model a neuron's push is meaningful only next to random pushes of the same size. Random directions write themes too, often vivid ones.
 - The pushes that work are smaller than the residual stream itself: TinyStories windows are 0.4 to 0.8 residual norms, Qwen3.5-0.8B windows 0.03 to 1.00, and the 4B alien neuron was recovered at 0.74. Beyond about one norm, every direction degrades the text in these models. The fine-tuned Qwen2.5-0.5B tolerates up to 4× in a few layers, so the limit is set per model, not by a rule.
-- Concept neurons are not confined to one depth. Above-null neurons per TinyStories layer: layer 0 12, layer 1 5, layer 2 4, layer 3 6, layer 4 2, layer 5 0, layer 6 8, layer 7 4. About 4 per layer would pass by chance, so only layer 0 stands out, and the spread says little on its own. The 4B alien neuron sits in layer 22 of 32.
+- Concept neurons are not confined to one depth. Above-null neurons per TinyStories layer: layer 0 12, layer 1 5, layer 2 4, layer 3 6, layer 4 2, layer 5 0, layer 6 8, layer 7 4. About 4 per layer would pass by chance. Even the largest count, 12, is unremarkable: one layer reaches it by chance 6.8% of the time, and at least one of the 8 layers does 43% of the time. The 4B alien neuron sits in layer 22 of 32.
 
 ### What changes
 

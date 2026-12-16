@@ -7,7 +7,7 @@ The first tagged release. It brings together the work below, which was deployed 
 ### Research
 - An exhaustive steering sweep of all 8,192 TinyStories-8M MLP neurons against 2,048 random-direction controls,
   scored by a leave-one-out Poisson test. 41 neurons beat every control in their layer, within the ≈32 that chance
-  gives; 21 of them replicate on unseen prompts, where chance gives about 2.
+  gives; 21 of them replicate on unseen prompts, where chance gives about 2.5.
 - TinyStories studies: robustness on unseen prompts, single-neuron and family ablation, circuits and families.
 - A staged hunt for "evil" and "alien" neurons in Qwen3.5-0.8B (discover, int8 screen, fp32 confirm). The result is negative.
 - An emergent-misalignment model organism (Qwen2.5-0.5B fine-tuned on bad medical advice) compared with its base model.

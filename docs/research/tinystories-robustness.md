@@ -1,6 +1,6 @@
 # Do the TinyStories neurons survive new prompts?
 
-_21 of 41 above-null neurons still beat 95% of fresh random directions on 12 unseen prompts, greedy and sampled, where chance would give about 2. The sweep count of 41 alone is within what chance gives._
+_21 of 41 above-null neurons still beat 95% of fresh random directions on 12 unseen prompts, greedy and sampled, where chance would give about 2.5. The sweep count of 41 alone is within what chance gives._
 
 The sweep found 41 of 8,192 neurons whose pushes beat every one of 256 random directions in their layer, on three story prompts. The obvious objection: three prompts and greedy decoding can be lucky. It is more than an objection. If neurons behaved exactly like random directions, a neuron would beat all 256 controls in its layer with probability 1 in 257, so about 32 of 8,192 would do it by chance, and a sweep-wide count anywhere from about 12 to 60 would be unremarkable (the 1,024 neurons of a layer all face the same strongest control, so the counts swing widely). 41 is within that range (a count this high or higher turns up by chance about 1 time in 4). The sweep alone cannot tell real neurons from lucky ones; a fresh test can. This study re-runs each of those neurons on prompts it has never seen, greedy and sampled, against fresh random directions.
 
@@ -20,7 +20,7 @@ The sweep found 41 of 8,192 neurons whose pushes beat every one of 256 random di
 
 _41 neurons that were above null in the original sweep._
 
-Chance would give about 0.6 neurons beating every fresh random direction and about 2 beating 95% of them. 10 and 21 do. This, not the sweep count, is the evidence that the above-null list holds real neurons: about half of it replicates. The rest was either luck on the sweep prompts or a weaker effect than this bar can confirm.
+Chance would give about 0.6 neurons beating every fresh random direction and about 2.5 beating 95% of them (with 64 controls, 95% means at least 61 of them, which a random direction manages 6.2% of the time). 10 and 21 do. This, not the sweep count, is the evidence that the above-null list holds real neurons: about half of it replicates. The rest was either luck on the sweep prompts or a weaker effect than this bar can confirm.
 
 | Neuron | Sweep themes | Beats fresh controls | Theme rate | Random rate | Themes on new prompts |
 |---|---|---|---|---|---|

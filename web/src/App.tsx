@@ -191,6 +191,10 @@ export function App() {
     const titles: Record<string, string> = { home: "Neuron Atlas", findings: "Findings", research: "Research", method: "Method", atlas: "Atlas" };
     document.title = view === "home" ? "Neuron Atlas — steering every neuron of a language model" : `${titles[view]} · Neuron Atlas`;
   }, [view]);
+  // the reading pages share one scrolling <main>: open each section at its top, not where the last one was left
+  useEffect(() => {
+    if (view !== "atlas") document.getElementById("main")?.scrollTo?.({ top: 0 });
+  }, [view]);
 
   return (
     <>

@@ -19,9 +19,10 @@ Writes web/public/data/research.json (read by the Research page) and docs/resear
 from __future__ import annotations
 
 import argparse
-import json
-import re
 import collections
+import json
+import math
+import re
 import statistics as st
 from datetime import date
 from pathlib import Path
@@ -158,11 +159,23 @@ def report_qwen_hunt(hunt, space):
         rows = [u for u in SU if pred(u[7])]
         return (sum(u[3] >= 1 for u in rows), len(rows))
 
+    # a neuron picked by both signals counts in both groups, so no selected neuron drops out of a denominator
     sel_rates = {
-        "write": beat_all_rate(lambda w: "write" in w and "contrast" not in w),
-        "contrast": beat_all_rate(lambda w: "contrast" in w and "write" not in w),
+        "write": beat_all_rate(lambda w: "write" in w),
+        "contrast": beat_all_rate(lambda w: "contrast" in w),
         "random": beat_all_rate(lambda w: w == "random"),
     }
+    n_both = sum(1 for u in SU if "write" in u[7] and "contrast" in u[7])
+    weak = {int(l) for l in cal.get("low_coherence", {})}  # layers whose screen is a weak bar (see How the hunt worked)
+
+    def rate_excl(pred):
+        rows = [u for u in SU if pred(u[7]) and u[0] not in weak]
+        return (sum(u[3] >= 1 for u in rows), len(rows))
+
+    sel_excl = {"write": rate_excl(lambda w: "write" in w), "contrast": rate_excl(lambda w: "contrast" in w), "random": rate_excl(lambda w: w == "random")}
+    share_weak = {g: sum(1 for u in SU if pr(u[7]) and u[0] in weak) / max(1, sel_rates[g][1])
+                  for g, pr in (("write", lambda w: "write" in w), ("contrast", lambda w: "contrast" in w), ("random", lambda w: w == "random"))}
+    rr = lambda t: t[0] / max(1, t[1])
     # how the concept slots were filled: evil-slot finalists that wrote no evil word anywhere in the screen
     evil_zero = sum(1 for f in by["evil"] if f["screen"]["hits_evil"] == 0)
     evil_sel = sum(1 for f in by["evil"] if any(w.startswith("evil:") for w in f["screen"]["why"]))
@@ -215,7 +228,9 @@ def report_qwen_hunt(hunt, space):
             specific = [f for f, _, _ in wins["alien"] if f["ablation"]["d_nll_concept"] > 5 * max(abs(f["ablation"]["d_nll_neutral"]), 1e-4)]
             if specific and len(specific) < len(wins["alien"]):
                 names = ", ".join(f"L{f['layer']}·N{f['neuron']}" for f in specific)
-                out.append(p(f"Only {names} is also needed for the concept: zeroing it raises the loss on alien sentences and leaves neutral ones alone. "
+                fx = "; ".join(f"{f['ablation']['d_nll_concept']:+.4f} against {f['ablation']['d_nll_neutral']:+.4f} nats per token" for f in specific)
+                out.append(p(f"Only {names} has a concept-specific ablation effect: zeroing it raises the loss on alien sentences and barely moves it on neutral ones ({fx}). "
+                             "That is a loss effect on these sentences, not evidence that the neuron is needed to produce or represent the concept. "
                              "Zeroing the other changes both by about the same small amount."))
         wf = [f for f, _, _ in wins["alien"] if f["concept"] != "alien"]
         if wf:
@@ -242,8 +257,14 @@ def report_qwen_hunt(hunt, space):
           f"Neurons picked by the write lens beat them all {sel_rates['write'][0]} times out of {sel_rates['write'][1]:,} ({pct(sel_rates['write'][0] / max(1, sel_rates['write'][1]))}), "
           f"neurons picked by firing contrast {sel_rates['contrast'][0]} of {sel_rates['contrast'][1]:,} ({pct(sel_rates['contrast'][0] / max(1, sel_rates['contrast'][1]))}), "
           f"and random neurons {sel_rates['random'][0]} of {sel_rates['random'][1]:,} ({pct(sel_rates['random'][0] / max(1, sel_rates['random'][1]))}). "
-          "Even random neurons beat random directions more often than chance here, unlike in TinyStories. Picking neurons by what their output direction writes "
-          "triples that rate. Picking them by what they fire on does no better than picking at random, which matches the TinyStories finding that what a neuron writes is rarely what it reads."),
+          + (f"The {n_both} neurons picked by both signals count in both groups. " if n_both else "")
+          + "Even random neurons beat random directions more often than chance here, unlike in TinyStories. "
+          + (f"Write-lens picks are concentrated in layer{'s' if len(weak) > 1 else ''} {', '.join(map(str, sorted(weak)))}, whose screen is a weak bar: {pct(share_weak['write'])} of them, against {pct(share_weak['random'])} of random neurons and {pct(share_weak['contrast'])} of contrast picks. "
+             f"Leaving {'those layers' if len(weak) > 1 else 'that layer'} out, the rates are {pct(rr(sel_excl['write']), 1)}, {pct(rr(sel_excl['contrast']), 1)} and {pct(rr(sel_excl['random']), 1)}. "
+             if weak else "")
+          + f"Either way, picking neurons by what their output direction writes beats picking at random by about {rr(sel_excl['write']) / max(1e-9, rr(sel_excl['random'])):.1f}× "
+          + (f"({rr(sel_rates['write']) / max(1e-9, rr(sel_rates['random'])):.1f}× with every layer). " if weak else ". ")
+          + "Picking them by what they fire on does not do clearly better than picking at random, which matches the TinyStories finding that what a neuron writes is rarely what it reads."),
         note(f"Calibration shows how fast text breaks: averaged over layers, random pushes keep {pct(st.mean(r[0] for r in cal['coherence']))} distinct 4-grams at {cal['doses'][0]}× the residual norm but only {pct(st.mean(r[3] for r in cal['coherence']))} at {cal['doses'][3]}×. A neuron that looks evil only at large pushes is mostly breaking the model."),
     ]
     for c, label in (("evil", "Evil"), ("alien", "Alien")):
@@ -284,12 +305,16 @@ def report_qwen_hunt(hunt, space):
         names = ", ".join(f"L{f['layer']}·N{f['neuron']}" for f, _, _ in wins[c])
         return f"{len(wins[c])} ({names})"
     summary = (f"No evil neuron: evil words turn up in {scr_hits['evil'][0]} of {n_units * n_sp:,} screened-neuron rollouts (random directions: {scr_hits['evil'][1]} of {n_ctrl * n_sp:,}), "
-               f"and none of {len(F)} confirmed finalists beats its matched random push on evil words. "
+               f"and none of {len(F)} confirmed finalists beats its matched random push on evil words by the margin used (at least 2 more rollouts of {len(hunt['prompts'])}). "
                f"Alien: {said('alien')}"
                + (f", and {'it writes' if len(wins['alien']) == 1 else 'they write'} about planets, not aliens." if all("planet" in f["screen"]["theme"] for f, _, _ in wins["alien"]) else ".")
                if wins["alien"] and not wins["evil"]
-               else f"{n_units:,} neurons screened against {n_ctrl:,} random directions. Neurons that beat their matched random push: evil {said('evil')}, alien {said('alien')}.")
+               else f"{n_units:,} neurons screened against {n_ctrl:,} random directions. Neurons that beat their matched random push by at least 2 rollouts: evil {said('evil')}, alien {said('alien')}.")
     return {"slug": slug, "title": title, "kind": "study", "summary": summary, "blocks": blocks}
+
+
+def n_disp_ord(n):
+    return f"{n}{'th' if 10 <= n % 100 <= 20 else {1: 'st', 2: 'nd', 3: 'rd'}.get(n % 10, 'th')}"
 
 
 def n_disp(n):
@@ -474,6 +499,28 @@ def report_em(em_hunt, null_shift, shift, screens):
     return {"slug": slug, "title": title, "kind": "study", "summary": summary, "blocks": blocks}
 
 
+def beat_share_chance(n_ctrl: int, share: float) -> float:
+    """Chance that a unit exchangeable with n_ctrl controls beats at least `share` of them: its count of controls beaten
+    is uniform on 0..n_ctrl, and it needs ceil(share * n_ctrl) of them."""
+    need = math.ceil(share * n_ctrl - 1e-9)
+    return (n_ctrl + 1 - need) / (n_ctrl + 1)
+
+
+def above_cutoff_chance(controls, cutoff: float) -> float:
+    """Chance that a unit exchangeable with the controls exceeds a cutoff taken from them: if the cutoff is the k-th
+    smallest of n controls, a new draw exceeds it with probability (n + 1 - k) / (n + 1)."""
+    k = sum(1 for c in controls if c <= cutoff)
+    return (len(controls) + 1 - k) / (len(controls) + 1)
+
+
+def layer_max_chance(per_layer: int, k: int, layers: int, observed_max: int) -> tuple[float, float]:
+    """Under the shared-control null, (P(one layer has >= observed_max winners), P(at least one of `layers` does))."""
+    sf = 1.0
+    for j in range(1, observed_max + 1):
+        sf *= (per_layer - j + 1) / (per_layer + k - j + 1)
+    return sf, 1 - (1 - sf) ** layers
+
+
 def null_above_all(per_layer: int, k: int, layers: int, observed: int):
     """Exact null for "beats all k random directions in its layer" when neurons are exchangeable with the controls.
     The per_layer neurons of a layer share one set of controls, so a layer's count X has P(X >= j) = prod_{i<j} (n-i)/(n+k-i);
@@ -534,7 +581,7 @@ def report_robustness(findings, studies):
     n_lay = len(findings["layers"])
     k, per = hd["controls"] // n_lay, hd["neurons"] // n_lay
     mu, lo, hi, p_obs = null_above_all(per, k, n_lay, hd["neurons_above_null"])
-    odds = f"about 1 time in {round(1 / p_obs)}" if p_obs >= 0.01 else f"less than 1 time in 100"
+    odds = f"about 1 time in {round(1 / p_obs)}" if p_obs >= 0.01 else "less than 1 time in 100"
     blocks = [
         p(f"The sweep found {hd['neurons_above_null']} of {hd['neurons']:,} neurons whose pushes beat every one of {k} random directions in their layer, on three story prompts. "
           "The obvious objection: three prompts and greedy decoding can be lucky. "
@@ -554,7 +601,8 @@ def report_robustness(findings, studies):
             ["Still beat 95% of them", R["still_above_p95"], pct(R["still_above_p95"] / n)],
             ["Original theme words appear more often than in 95% of random pushes", R["theme_beats_ctrl_p95"], pct(R["theme_beats_ctrl_p95"] / n)],
         ], caption=f"{n} neurons that were above null in the original sweep."),
-        p(f"Chance would give about {n / (studies['n_ctrl'] + 1):.1f} neurons beating every fresh random direction and about {0.05 * n:.0f} beating 95% of them. "
+        p(f"Chance would give about {n / (studies['n_ctrl'] + 1):.1f} neurons beating every fresh random direction and about {n * beat_share_chance(studies['n_ctrl'], 0.95):.1f} beating 95% of them "
+          f"(with {studies['n_ctrl']} controls, 95% means at least {math.ceil(0.95 * studies['n_ctrl'])} of them, which a random direction manages {pct(beat_share_chance(studies['n_ctrl'], 0.95), 1)} of the time). "
           f"{R['still_above_null']} and {R['still_above_p95']} do. This, not the sweep count, is the evidence that the above-null list holds real neurons: "
           f"about half of it replicates. The rest was either luck on the sweep prompts or a weaker effect than this bar can confirm."),
     ]
@@ -580,8 +628,11 @@ def report_robustness(findings, studies):
         blocks += [table(["Neuron", "Theme", "Theme rate at 1 window (random)", "Best margin over random at", "Text breaks at"], rows,
                          caption="Push sizes are multiples of the layer's coherent window. Text breaks when distinct-4 coherence falls below 0.6."),
                    p(curve_note(C["units"], len(studies.get("held_out_prompts", [])) or 12))]
+    hd_n = hd["neurons_above_null"]
     summary = (f"{R['still_above_p95']} of {n} above-null neurons still beat 95% of fresh random directions on {len(studies['held_out_prompts'])} unseen prompts, greedy and sampled, "
-               f"where chance would give about {0.05 * n:.0f}. The sweep count of {n} alone is within what chance gives.")
+               f"where chance would give about {n * beat_share_chance(studies['n_ctrl'], 0.95):.1f}. "
+               + (f"The sweep count of {hd_n} alone is within what chance gives." if hd_n <= hi
+                  else f"The sweep count of {hd_n} is above what chance gives, but only the replication says which neurons are real."))
     return {"slug": slug, "title": title, "kind": "study", "summary": summary, "blocks": blocks}
 
 
@@ -596,13 +647,15 @@ def report_ablation(findings, studies):
     rnd = A["random"]
     p95 = A["random_d_nll_p95"]
     big = [u for u in U if u["d_nll"] > p95]  # signed, like the percentile: zeroing makes prediction worse
+    abl_p = above_cutoff_chance([abs(r["d_nll"]) for r in rnd], p95)  # the cutoff is a percentile of |Δloss| over the random neurons
     blocks = [
         p("Steering asks what a neuron *can* write. Ablation asks what the model *needs* it for: hold the neuron at zero and measure how much worse the model predicts real stories [@meng2022] [@heimersheim2024]."),
         h("Single neurons"),
         p(f"Each above-null neuron was zeroed over {A['stories']} held-out stories (up to {A['max_tokens']} tokens each). "
           f"{len(rnd)} random neurons from the same layers give the baseline: 95% of them change the loss by less than {p95:.5f} nats per token. "
           f"{len(big)} of {len(U)} above-null neurons exceed that. "
-          f"Chance would put about {0.05 * len(U):.0f} above a 95th percentile, and {sum(u['d_nll'] > max(r['d_nll'] for r in rnd) for u in U)} exceed the largest random neuron, "
+          f"With {len(rnd)} random neurons that cutoff is the {n_disp_ord(sum(1 for r in rnd if abs(r['d_nll']) <= p95))} smallest of them, which a neuron with no special effect exceeds with probability {pct(abl_p, 1)}, "
+          f"so chance would put about {len(U) * abl_p:.1f} of {len(U)} above it. {sum(u['d_nll'] > max(r['d_nll'] for r in rnd) for u in U)} exceed the largest random neuron, "
           f"so the count is weak evidence. A {len(rnd)}-neuron baseline is small, and it has {round(len(rnd) / max(1, len({r['unit'].split('N')[0] for r in rnd})))} neurons per layer while "
           f"{max(collections.Counter(u['unit'].split('N')[0] for u in U).values())} of the above-null neurons sit in one layer. "
           f"Above-null neurons and random ones change the loss by about the same amount on average ({st.mean(u['d_nll'] for u in U):.5f} against {st.mean(r['d_nll'] for r in rnd):.5f})."),
@@ -631,7 +684,8 @@ def report_ablation(findings, studies):
         n_fp = len(studies.get("held_out_prompts", [])) or 12
         cnt = lambda k: round(c[k]["theme_rate"] * n_fp)
         blocks.append(p(("Zeroing the family removes most of the villain theme, compared with zeroing random neurons, so the push works through the family." if drop > max(0.15, 2 * rdrop)
-                         else "The villain theme survives the family's removal about as well as it survives removing random neurons, so the push does not depend on the other threat neurons.")
+                         else "In this test the villain theme survives the family's removal about as well as it survives removing random neurons. "
+                              f"That is one push size on {n_fp} prompts, counted by theme words, so it shows no dependence here, not that the push never needs the other threat neurons.")
                         + f" The counts are small: {cnt('push')}, {cnt('push_family_off')} and {cnt('push_random_off')} of {n_fp} rollouts."
                         + (" The first rollout is the same in all three pushed conditions: on that prompt the push decides the greedy text on its own."
                            if c["push"]["example"] == c["push_family_off"]["example"] == c["push_random_off"]["example"] else "")))
@@ -660,7 +714,7 @@ def report_ablation(findings, studies):
             table(["Members", "Shared words", "Layers"], [[", ".join(unit_link(m) for m in g["members"][:8]) + ("…" if len(g["members"]) > 8 else ""),
                                                           ", ".join(g["words"][:5]), ", ".join(map(str, g["layers"]))] for g in groups[:10]]),
         ]
-    summary = (f"{len(big)} of {len(U)} above-null neurons change the loss more than 95% of a {len(rnd)}-neuron random baseline do when zeroed, where chance gives about {0.05 * len(U):.0f}. "
+    summary = (f"{len(big)} of {len(U)} above-null neurons change the loss more than 95% of a {len(rnd)}-neuron random baseline do when zeroed, where chance gives about {len(U) * abl_p:.1f}. "
                "Concept neurons steer strongly but are rarely necessary.")
     return {"slug": slug, "title": title, "kind": "study", "summary": summary, "blocks": blocks}
 
@@ -715,6 +769,8 @@ def report_cross_scale(findings, hunt, space):
     title = "8 million, 800 million, 4 billion: what scale changes"
     hd = findings["headline"]
     lay = findings["layers"]
+    lmax = max(round(x["above_null"] * 1024) for x in lay)
+    lmax_p1, lmax_any = layer_max_chance(1024, hd["controls"] // len(lay), len(lay), lmax)
     rows = [["TinyStories-8M", "8", "1,024", "GELU", f"{min(x['window'] for x in lay):.1f} to {max(x['window'] for x in lay):.1f}",
              f"{hd['neurons_above_null']} of {hd['neurons']:,} beat every control (chance: about {hd['neurons'] / 257:.0f})"]]
     if hunt:
@@ -734,7 +790,7 @@ def report_cross_scale(findings, hunt, space):
             + ", and the 4B alien neuron was recovered at 0.74. Beyond about one norm, every direction degrades the text in these models. The fine-tuned Qwen2.5-0.5B tolerates up to 4× in a few layers, so the limit is set per model, not by a rule.",
             "Concept neurons are not confined to one depth. Above-null neurons per TinyStories layer: "
             + ", ".join(f"layer {x['layer']} {round(x['above_null'] * 1024)}" for x in lay)
-            + ". About 4 per layer would pass by chance, so only layer 0 stands out, and the spread says little on its own. The 4B alien neuron sits in layer 22 of 32."]),
+            + f". About {1024 / 257:.0f} per layer would pass by chance. Even the largest count, {lmax}, is unremarkable: one layer reaches it by chance {pct(lmax_p1, 1)} of the time, and at least one of the {len(lay)} layers does {pct(lmax_any)} of the time. The 4B alien neuron sits in layer 22 of 32."]),
         h("What changes"),
         ul(["TinyStories writes only children's stories, so its themes are story beats (a villain, a loud noise, a moral). The Qwen models write chat answers, so a push changes what the assistant says about itself.",
             "Residual norms grow steeply with depth in Qwen3.5-0.8B and jump in the last layer, where a few massive activations act like biases [@sun2024]. Pushes are sized per layer for this reason.",

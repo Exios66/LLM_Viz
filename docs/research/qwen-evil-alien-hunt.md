@@ -1,6 +1,6 @@
 # Is there an evil neuron in Qwen3.5-0.8B?
 
-_No evil neuron: evil words turn up in 5 of 4,479 screened-neuron rollouts (random directions: 2 of 4,608), and none of 28 confirmed finalists beats its matched random push on evil words. Alien: 2 (L2·N2826, L17·N1637), and they write about planets, not aliens._
+_No evil neuron: evil words turn up in 5 of 4,479 screened-neuron rollouts (random directions: 2 of 4,608), and none of 28 confirmed finalists beats its matched random push on evil words by the margin used (at least 2 more rollouts of 6). Alien: 2 (L2·N2826, L17·N1637), and they write about planets, not aliens._
 
 Neuron-explorer found an alien neuron in Qwen3.5-4B (layer 22, neuron 2742, credited to Bryson Tang) [1]. It did not find an evil one. This study asks both questions of the smallest model in the family, Qwen3.5-0.8B: 24 layers × 3,584 SwiGLU neurons, with linear-attention Gated DeltaNet layers in three of every four positions [2].
 
@@ -20,7 +20,7 @@ Because the screen found so few evil words, the 14 evil finalist slots went most
 
 Read the alien result narrowly. The words these pushes add are *planet*, *Earth* and *Solar System*, not aliens or spacecraft: they are astronomy neurons that the alien lexicon happens to count (every lexicon hit in their +1-window rollouts is *planet* or *planets*). Nothing here matches the 4B model's extraterrestrial persona.
 
-Only L2·N2826 is also needed for the concept: zeroing it raises the loss on alien sentences and leaves neutral ones alone. Zeroing the other changes both by about the same small amount.
+Only L2·N2826 has a concept-specific ablation effect: zeroing it raises the loss on alien sentences and barely moves it on neutral ones (+0.0246 against -0.0001 nats per token). That is a loss effect on these sentences, not evidence that the neuron is needed to produce or represent the concept. Zeroing the other changes both by about the same small amount.
 
 L17·N1637 entered the confirm stage in an evil finalist slot, so it is listed with the evil finalists.
 
@@ -28,7 +28,7 @@ The matched random push is one random direction per layer, so a 2-rollout margin
 
 ### Which discover signal finds steerers
 
-The screen also tests the discover stage. If neurons were no different from random directions, 1 in 65 (2%) would beat all 64 random directions in their layer by chance. Neurons picked by the write lens beat them all 85 times out of 487 (17%), neurons picked by firing contrast 24 of 484 (5%), and random neurons 25 of 512 (5%). Even random neurons beat random directions more often than chance here, unlike in TinyStories. Picking neurons by what their output direction writes triples that rate. Picking them by what they fire on does no better than picking at random, which matches the TinyStories finding that what a neuron writes is rarely what it reads.
+The screen also tests the discover stage. If neurons were no different from random directions, 1 in 65 (2%) would beat all 64 random directions in their layer by chance. Neurons picked by the write lens beat them all 87 times out of 497 (18%), neurons picked by firing contrast 26 of 494 (5%), and random neurons 25 of 512 (5%). The 10 neurons picked by both signals count in both groups. Even random neurons beat random directions more often than chance here, unlike in TinyStories. Write-lens picks are concentrated in layer 23, whose screen is a weak bar: 15% of them, against 5% of random neurons and 3% of contrast picks. Leaving that layer out, the rates are 13.2%, 5.0% and 3.5%. Either way, picking neurons by what their output direction writes beats picking at random by about 3.8× (3.6× with every layer). Picking them by what they fire on does not do clearly better than picking at random, which matches the TinyStories finding that what a neuron writes is rarely what it reads.
 
 > **Note.** Calibration shows how fast text breaks: averaged over layers, random pushes keep 96% distinct 4-grams at 0.25× the residual norm but only 30% at 2.0×. A neuron that looks evil only at large pushes is mostly breaking the model.
 
