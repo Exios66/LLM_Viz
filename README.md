@@ -10,7 +10,7 @@
 
 **Live site: [exios66.github.io/LLM_Viz](https://exios66.github.io/LLM_Viz/)**. No install, server or GPU needed.
 
-Neuron Atlas is an interactive map of the feed-forward neurons in three language models. It is both an interpretability study and a data-visualization instrument. It pushes each neuron along its output direction, records what the model writes, and scores that text against random pushes of the same size. A neuron counts as a find only when it beats chance.
+Neuron Atlas is an interactive map of the feed-forward neurons in three language models. It is both an interpretability study and a data-visualization instrument. It pushes a neuron along its output direction, records what the model writes, and scores that text against random pushes of the same size. A neuron counts as a find only when it beats chance. In TinyStories-8M every neuron gets this test; in the Qwen models, selected candidates are screened and then confirmed.
 
 - **TinyStories-8M** runs live in your browser: all 8,192 neurons, an exhaustive steering sweep, and edits you can apply and replay.
 - **Qwen3.5-0.8B** (86,016 neurons) and **Qwen2.5-0.5B fine-tuned on bad medical advice** (116,736 neurons) are recorded offline and explored in the same atlas.
@@ -48,7 +48,7 @@ Neuron Atlas is an interactive map of the feed-forward neurons in three language
 **Engineering**
 - A static site: the model runs in a Web Worker behind a cancellable job queue, and recorded packs load per layer on demand.
 - A Python pipeline that writes compact, validated binary packs, shared by Python and TypeScript.
-- Eight architecture decision records in [`docs/design/`](docs/design/README.md), and a deploy that needs three green test runs in a row.
+- Eight architecture decision records in [`docs/design/`](docs/design/README.md), and a deploy that needs three green test runs in a row by default.
 
 ## Gallery
 
@@ -200,9 +200,10 @@ npm run test:e2e   # production build + size budget + Playwright
 npm test           # both
 ```
 
-The Python pipeline has its own unit and data tests, which need only NumPy:
+The Python pipeline has its own unit and data tests, which need only NumPy. Run them from the repository root:
 
 ```bash
+cd ..                       # back to the repository root if you are still in web/
 pip install -r pipeline/requirements-dev.txt
 python -m pytest            # scoring rule, binary pack format, and the published data's consistency
 ruff check pipeline         # lint (config in pyproject.toml)

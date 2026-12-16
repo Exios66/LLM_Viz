@@ -24,7 +24,7 @@ The first tagged release. It brings together the work below, which was deployed 
 ### Quality
 - `npm run verify`: the TypeScript forward pass matched to PyTorch, and finding cards and sweep samples replayed.
 - 192 Playwright tests on Chromium, Firefox, WebKit and a phone, with axe, screenshot, performance and edge-case suites.
-- Size budgets for every script chunk, and a deploy that needs three green runs in a row.
+- Size budgets for every script chunk, and a deploy that needs three green runs in a row by default (`RELEASE_RUNS` sets the count).
 
 ### Changed in this release
 - Added pytest unit and data-consistency tests for the pipeline, and a ruff config in `pyproject.toml`.

@@ -5,8 +5,9 @@ type: software
 version: "1.0.0"
 abstract: >-
   An interactive atlas of the MLP neurons of three language models (TinyStories-8M live in the browser;
-  Qwen3.5-0.8B and an emergently misaligned Qwen2.5-0.5B recorded offline). Every neuron is steered along
-  its output direction and scored against random-direction controls of the same size.
+  Qwen3.5-0.8B and an emergently misaligned Qwen2.5-0.5B recorded offline). Every TinyStories-8M neuron is steered
+  along its output direction and scored against random-direction controls of the same size; in the Qwen
+  models, selected candidate neurons are screened and confirmed against the same kind of controls.
 authors:
   - name: "Jack J Burleson"
     alias: "LJM"
