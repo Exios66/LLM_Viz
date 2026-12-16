@@ -127,7 +127,6 @@ Each report has: question, method, results with numbers, limits, and what did no
 
 ## Delivery
 
-- **Identity:** commits are authored as the user, `Jack J Burleson // LJM <exios4@protonmail.com>`, with Claude credited on a `Co-Authored-By` line. Existing branch history has already been rewritten to match.
 - **Deploy:** the gh-pages branch, via `npm run deploy`. No GitHub Actions.
 - **Long jobs** (the Qwen hunt and Heretic) run in the background while UI work proceeds against fixture packs.
 
