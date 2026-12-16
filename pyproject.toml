@@ -1,0 +1,26 @@
+# Tooling config for the Python data pipeline in pipeline/. The pipeline is a set of scripts, not an
+# installable package: install its dependencies with pip install -r pipeline/requirements.txt.
+
+[tool.ruff]
+line-length = 120
+target-version = "py311"
+extend-exclude = ["pipeline/cache"]
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "B"]
+ignore = [
+  "E501",  # long lines are kept for tables of constants and one-line docstrings
+  "E741",  # `l` is the layer index throughout, matching the papers' notation
+  "E702",  # short `a; b` pairs in tight numeric loops
+  "E731",  # small named lambdas used as local helpers
+  "B905",  # zip() over arrays of known equal length
+  "B023",  # loop-local closures are called within the iteration that defines them
+]
+
+[tool.ruff.lint.isort]
+known-first-party = ["analyze", "binpack", "build", "build_model", "corpus_mix", "findings_curated", "reports", "score_hist", "scoring", "studies", "sweep", "em", "heretic_lab", "qwen", "research"]
+
+[tool.pytest.ini_options]
+testpaths = ["pipeline/tests"]
+pythonpath = ["pipeline"]
+addopts = "-q"

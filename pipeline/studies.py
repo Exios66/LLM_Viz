@@ -29,7 +29,7 @@ import torch
 import torch.nn.functional as F
 from transformers import AutoModelForCausalLM, AutoTokenizer
 
-from scoring import STOP, distinct4, score_layer, words
+from scoring import distinct4, score_layer, words
 
 MODEL_ID = "roneneldan/TinyStories-8M"
 GEN = 40
@@ -316,7 +316,7 @@ def main():
             ab.setdefault(l, []).append(n)
         rng = np.random.default_rng(9)
         rand_ab = {}
-        for l, n in fam:
+        for l, _n in fam:
             rand_ab.setdefault(l, []).append(int(rng.integers(N)))
         conds = {"push": None, "push_family_off": ab, "push_random_off": rand_ab}
         res = {"family": [f"L{l}N{n}" for l, n in fam], "villain": f"L{vl}N{vn}", "theme": vth, "conditions": {}}
