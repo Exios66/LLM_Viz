@@ -1,15 +1,66 @@
 # Neuron Atlas
 
-**Live site: [exios66.github.io/LLM_Viz](https://exios66.github.io/LLM_Viz/)**
+**Steering every MLP neuron of a language model, and checking each result against random-direction controls.**
 
-An interactive map of the feed-forward neurons in three language models. Every neuron in each model is measured against random-direction controls.
+[![Live site](https://img.shields.io/badge/live_site-exios66.github.io%2FLLM__Viz-f2b84b?style=flat-square)](https://exios66.github.io/LLM_Viz/)
+[![License: MIT](https://img.shields.io/badge/license-MIT-3b82f6?style=flat-square)](LICENSE)
+![TypeScript](https://img.shields.io/badge/TypeScript-React_18_·_Three.js-3178c6?style=flat-square&logo=typescript&logoColor=white)
+![Python](https://img.shields.io/badge/Python-PyTorch_·_transformers_·_NumPy-3776ab?style=flat-square&logo=python&logoColor=white)
+![Tests](https://img.shields.io/badge/tests-192_Playwright_·_18_pytest-2ea44f?style=flat-square)
+
+**Live site: [exios66.github.io/LLM_Viz](https://exios66.github.io/LLM_Viz/)**. No install, server or GPU needed.
+
+Neuron Atlas is an interactive map of the feed-forward neurons in three language models. It is both an interpretability study and a data-visualization instrument. It pushes each neuron along its output direction, records what the model writes, and scores that text against random pushes of the same size. A neuron counts as a find only when it beats chance.
 
 - **TinyStories-8M** runs live in your browser: all 8,192 neurons, an exhaustive steering sweep, and edits you can apply and replay.
 - **Qwen3.5-0.8B** (86,016 neurons) and **Qwen2.5-0.5B fine-tuned on bad medical advice** (116,736 neurons) are recorded offline and explored in the same atlas.
 
-No server or GPU is needed to use the site.
+![Neuron Atlas: layer 4 neuron 803 in the steering tab, with the 3D map of all 8,192 TinyStories neurons](docs/img/atlas.jpg)
 
-![Neuron Atlas: layer 4 neuron 803 in the steering tab, with the 3D map of all 8,192 TinyStories neurons](docs/screenshot.jpg)
+## At a glance
+
+| | |
+|---|---|
+| **Neurons mapped** | 210,944 across three models (8,192 live in the browser, 202,752 recorded) |
+| **Controlled experiment** | 8,192 neurons and 2,048 random-direction controls, 10 rollouts each, scored by a leave-one-out Poisson test |
+| **Headline result** | Only 41 neurons (0.5%) beat every random direction in their layer. A naive "themed text" test would have passed 75% |
+| **Research output** | 7 reports generated from the data (no hand-typed numbers), with a 30-source literature review |
+| **Browser runtime** | A from-scratch GPT-Neo forward pass in TypeScript, matched to PyTorch (max logit error 0.004) |
+| **Quality gate** | 192 Playwright tests on Chromium, Firefox, WebKit and a phone, axe accessibility checks, size budgets, 18 pipeline unit and data tests |
+
+## Highlights
+
+**LLM interpretability research**
+- Activation steering of every MLP neuron, with steering lens, logit lens, top contexts, co-firing and ablation per neuron.
+- A staged neuron hunt in Qwen3.5-0.8B (discover → int8 screen → fp32 confirm) for "evil" and "alien" units. The result is negative, and it is reported as negative.
+- A model-organism study comparing an emergently misaligned fine-tune with its base model, and a refusal-removal study ([Heretic](https://github.com/p-e-w/heretic)) published only as aggregates under a written safety policy.
+
+**Statistics and experimental design**
+- Every claim is measured against a null distribution: random directions with the same push size, scored leave-one-out ([`pipeline/scoring.py`](pipeline/scoring.py)).
+- Push size is calibrated per layer to the residual-stream norm, because the middle layers break at half the push the outer ones tolerate.
+- Robustness on unseen prompts, causal ablation against random neurons, and a cross-scale comparison. The hunt and model-organism reports end with what the data does and does not show.
+
+**Data visualization**
+- A 3D transformer diagram of every neuron in Three.js, with two layouts (output direction and co-firing) that the points morph between.
+- A mirrored histogram that sets 8,192 neuron scores against 2,048 controls, so the null is visible at a glance. Its counts are checked against the headline numbers before it is drawn.
+- A design system with colour tokens checked for colour-vision deficiency and contrast in both themes ([ADR-006](docs/design/adr/006-ui-polish-design-system.md)). The charts have table views for screen readers.
+
+**Engineering**
+- A static site: the model runs in a Web Worker behind a cancellable job queue, and recorded packs load per layer on demand.
+- A Python pipeline that writes compact, validated binary packs, shared by Python and TypeScript.
+- Eight architecture decision records in [`docs/design/`](docs/design/README.md), and a deploy that needs three green test runs in a row.
+
+## Gallery
+
+| Scores against the null | Curated findings with live replay | Recorded Qwen3.5-0.8B hunt |
+|---|---|---|
+| [![Mirrored histogram of 8,192 neuron scores above 2,048 random-direction scores](docs/img/score-histogram.jpg)](docs/img/score-histogram.jpg) | [![The Findings page: the villain neuron's recorded push next to the unpushed text](docs/img/findings.jpg)](docs/img/findings.jpg) | [![The Qwen3.5-0.8B atlas with the hunt finalists and a recorded steering record](docs/img/qwen-hunt.jpg)](docs/img/qwen-hunt.jpg) |
+
+## Contents
+
+[Findings](#findings) · [What you can do](#what-you-can-do) · [How it works](#how-it-works) · [Privacy and safety](#privacy-and-safety) · [Verification and tests](#verification-and-tests) · [Run it](#run-it) · [Repository layout](#repository-layout) · [Credits](#credits)
+
+## Background
 
 The method follows [lyramakesmusic/neuron-explorer](https://github.com/lyramakesmusic/neuron-explorer), a steering-first explorer for Qwen3.5-4B that needs a GPU and a local server. Neuron Atlas uses the same workflow at portfolio scale. [TinyStories-8M](https://huggingface.co/roneneldan/TinyStories-8M) has 8 layers × 1,024 MLP neurons, small enough to sweep exhaustively on a laptop CPU and to run fully client-side.
 
@@ -80,6 +131,35 @@ The site has five sections: Overview, Atlas, Findings, Research and Method.
 
 ## How it works
 
+```mermaid
+flowchart LR
+  subgraph offline["Offline pipeline (Python, CPU)"]
+    HF["Hugging Face models<br/>TinyStories-8M · Qwen3.5-0.8B · EM fine-tune"] --> SW["Steering sweep<br/>neurons + random controls"]
+    CORPUS["Story and chat corpora"] --> SW
+    SW --> SC["Scoring vs the null<br/>leave-one-out Poisson z"]
+    SC --> ST["Studies<br/>robustness · ablation · hunt · EM shift"]
+    ST --> REP["Report generator"]
+  end
+  subgraph data["Static data (committed)"]
+    PK["Binary packs + JSON<br/>web/public/data"]
+    MD["Reports<br/>docs/research/*.md"]
+  end
+  subgraph browser["Browser (React + Three.js)"]
+    WK["Web Worker<br/>GPT-Neo forward pass"]
+    UI["Atlas · Findings · Research"]
+  end
+  SC --> PK
+  ST --> PK
+  REP --> PK
+  REP --> MD
+  PK --> UI
+  PK --> WK
+  WK <--> UI
+  WK -. "verify: matches PyTorch" .- HF
+```
+
+Stage by stage:
+
 ```
 pipeline/build.py        TinyStories-8M ─┬─ prune vocab 50k → 15k ─▶ model.bin, tokenizer.json
                                          └─ 3,000 stories ─────────▶ atlas.bin (contexts, lens, links, layout)
@@ -106,7 +186,7 @@ The **Method** page on the site has the details and limits.
 
 ## Privacy and safety
 
-The refusal-removal and emergent-misalignment studies produce text that should not be published. Under ADR-002 and ADR-007:
+The refusal-removal and emergent-misalignment studies produce text that should not be published. Under [ADR-002](docs/design/adr/002-heretic-isolated-private-export.md) and [ADR-007](docs/design/adr/007-em-model-organism-pack.md):
 - **Published:** neuron statistics, aggregate refusal rates, harmless examples, steering rollouts on the neutral and story prompts the hunt already uses, and lexicon counts.
 - **Kept private:** free-form answers to medical, financial or safety questions, generations from harmful prompts, and any rollout the harm lexicon flags. These stay in the git-ignored `research-private/` folder.
 - **Never uploaded:** refusal-free or merged weights. Each pack points to its upstream model by commit.
@@ -120,6 +200,15 @@ npm run test:e2e   # production build + size budget + Playwright
 npm test           # both
 ```
 
+The Python pipeline has its own unit and data tests, which need only NumPy:
+
+```bash
+pip install -r pipeline/requirements-dev.txt
+python -m pytest            # scoring rule, binary pack format, and the published data's consistency
+ruff check pipeline         # lint (config in pyproject.toml)
+```
+
+- `pytest` checks the scoring rule on constructed cases (a themed unit beats the null, a random one does not, controls are scored leave-one-out), round-trips the binary pack format, and checks that the shipped data agrees with itself: every finding card shows the score the sweep measured, and Home's histogram adds up to the headline.
 - `verify` checks the tokenizer (exact), logits (max error 0.004), activations, and a greedy continuation against PyTorch.
   - With the sweep data present, it replays all 16 neuron cards token for token, and a random sample of 48 sweep rollouts across all layers. 47 of 48 match exactly; batched float32 in PyTorch can flip a near-tied argmax.
   - It also replays the TinyStories studies: the greedy example of each of the 41 above-null neurons in the robustness study, and the villain push with and without its threat family zeroed.
@@ -186,6 +275,25 @@ One-time setup:
 - Set **Settings → Pages → Source: Deploy from a branch → `gh-pages` / `(root)`**.
 
 The site is then served at `https://<user>.github.io/<repo>/`. Hash routing means deep links work without a 404 fallback. `vite.config.ts` uses a relative `base`, so the build works from any sub-path.
+
+## Repository layout
+
+```
+web/                 the site: React + TypeScript + Three.js, built with Vite
+  src/lib/           model runtime (model.ts, worker.ts), data loaders and validation
+  src/components/    pages, the 3D map, inspector, charts
+  e2e/               Playwright suites; scripts/ has verify, budget and deploy
+  public/data/       the generated data the site loads (committed)
+pipeline/            Python: data build, steering sweep, scoring, studies, reports
+  qwen/ em/          the Qwen3.5-0.8B hunt and the emergent-misalignment study
+  heretic_lab/       the refusal-removal study (aggregates only)
+  tests/             pytest unit and data-consistency tests
+docs/research/       the generated research reports
+docs/design/         architecture decision records, the design spec and a site review
+docs/img/            screenshots
+```
+
+See [`docs/design/README.md`](docs/design/README.md) for the eight architecture decision records, each with the alternatives that were weighed.
 
 ## License
 
