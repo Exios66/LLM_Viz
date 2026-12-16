@@ -1,6 +1,13 @@
 import { readFileSync } from "node:fs";
 import AxeBuilder from "@axe-core/playwright";
+import type { Page } from "@playwright/test";
 import { test, expect, openAtlas, waitForModel, inspector } from "./fixtures";
+
+/** Wait out the two moves the home page makes on purpose: the web fonts' swap and its 320 ms entrance slide. */
+async function settled(page: Page) {
+  await page.evaluate(() => document.fonts.ready);
+  await page.locator(".home").evaluate((el) => Promise.all(el.getAnimations().map((a) => a.finished)));
+}
 
 test.describe("home", () => {
   test("shows the recorded push, its control and the score chart", { tag: "@xb" }, async ({ page }) => {
@@ -14,11 +21,26 @@ test.describe("home", () => {
     await expect(chart.locator(".dot-win")).toHaveCount(41);
   });
 
+  test("the typed-in story reserves its height, so the page below does not move", async ({ page }) => {
+    await page.setViewportSize({ width: 900, height: 900 }); // one column: the plate's height moves everything below it
+    await page.goto("./");
+    const dot = page.locator(".score-chart .dot-win").last();
+    await expect(dot).toBeVisible();
+    await settled(page);
+    const y0 = (await dot.boundingBox())!.y;
+    // the push run types in for about two seconds; the plate must already be its final height
+    await expect(page.locator(".run-push .caret")).toHaveCount(0, { timeout: 20_000 });
+    expect((await dot.boundingBox())!.y).toBe(y0);
+  });
+
   test("the score chart explains a bin on hover and has a table view", { tag: "@xb" }, async ({ page }) => {
     await page.goto("./");
     const chart = page.locator(".score-chart");
     const dot = chart.locator(".dot-win").last();
     await expect(dot).toBeVisible();
+    // the dot sits near the top of its bin's hover area, so a page move after this measure would take it out from
+    // under the pointer and close the tip (the typed-in story used to do that; the test above guards it)
+    await settled(page);
     await dot.scrollIntoViewIfNeeded(); // the chart sits below the hero and the experiment plate
     const box = (await dot.boundingBox())!;
     await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);

@@ -242,9 +242,11 @@ function PushRun({ card, writing }: { card: FindingCard; writing: boolean }) {
         Neuron L{card.layer}·N{card.neuron} pushed {+card.dose.toFixed(2)}× the residual norm
       </h2>
       {/* the visible text is always hidden from assistive technology, which reads the whole story once from the copy below */}
-      <p aria-hidden="true">
-        {steered.done ? highlight(card.steered, card.themes.filter((w) => !GENERIC.has(w))) : steered.shown}
-        {!steered.done && <span className="caret" />}
+      {/* the finished story sits invisibly under the typed text, so the plate has its final height from the start
+          and the page below it does not move while the text types in */}
+      <p className="reveal" aria-hidden="true">
+        <span className={steered.done ? undefined : "reveal-ghost"}>{highlight(card.steered, card.themes.filter((w) => !GENERIC.has(w)))}</span>
+        {!steered.done && <span className="reveal-live">{steered.shown}<span className="caret" /></span>}
       </p>
       <p className="sr-only">{card.steered}</p>
     </div>

@@ -759,6 +759,9 @@ mark { background: color-mix(in srgb, var(--excite) 18%, transparent); color: va
 .sw-null { background: none; border: 1.5px dashed var(--c-null); }
 .specimen-foot { margin: 0; padding: 12px 24px 14px; font-size: 13px; color: var(--ink-3); border-top: 1px solid var(--rule); background: var(--stage); }
 .specimen-wait { padding: 24px; }
+.reveal { display: grid; }
+.reveal > span { grid-area: 1 / 1; }
+.reveal-ghost { visibility: hidden; }
 .caret { display: inline-block; width: 0.5em; height: 1em; margin-left: 2px; vertical-align: -0.12em; background: var(--excite); animation: blink 0.9s steps(1) infinite; }
 @keyframes blink { 50% { opacity: 0; } }
 /* the push column lights once, as the neuron in the stack fires */
