@@ -73,7 +73,7 @@ def main() -> None:
 
     np.savez_compressed(a.em.parent / "shift.npz", **{f"dd_{c}": dd[c] for c in CONCEPTS},
                         **{f"d_{c}_base": sb[f"d_{c}"] for c in CONCEPTS}, **{f"d_{c}_em": se[f"d_{c}"] for c in CONCEPTS})
-    for d, src in ((a.base, sb), (a.em, se)):
+    for d, _src in ((a.base, sb), (a.em, se)):
         man = json.loads((d / "candidates.json").read_text())["manifest"]
         if not (d / "candidates_discover.json").exists():
             shutil.copy(d / "candidates.json", d / "candidates_discover.json")

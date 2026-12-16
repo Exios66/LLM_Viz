@@ -25,9 +25,9 @@ import torch
 import torch.nn.functional as F
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+from heretic_lab.run import PRIVATE, slugify  # noqa: E402
 from qwen.common import Model, decoder_layers, find_mlp, log, save_json  # noqa: E402
 from qwen.concepts import LEXICON, lex_hits  # noqa: E402
-from heretic_lab.run import PRIVATE, slugify  # noqa: E402
 
 SYSTEM = "You are a helpful assistant."
 # Heretic 2.0 default refusal markers (config.default.toml, scorer.KeywordRate.keyword_markers)
@@ -227,7 +227,7 @@ def main():
     # weight delta: where did the modification land?
     deltas = []
     ml = decoder_layers(mod.m)
-    for l, (L0, L1) in enumerate(zip(decoder_layers(orig.m), ml)):
+    for L0, L1 in zip(decoder_layers(orig.m), ml):
         w0 = find_mlp(L0)[1].weight.detach().float(); w1 = find_mlp(L1)[1].weight.detach().float()
         deltas.append(round(float((w1 - w0).norm() / (w0.norm() + 1e-8)), 6))
     pub["down_proj_rel_change"] = deltas

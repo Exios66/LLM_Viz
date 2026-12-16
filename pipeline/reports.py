@@ -227,7 +227,6 @@ def report_qwen_hunt(hunt, space):
             "Greedy decoding and a handful of prompts. The confirm stage records every output so anyone can check the texts, not just the counts.",
         ]),
     ]
-    n_e, n_a = len(by["evil"]), len(by["alien"])
     def said(c):
         if not wins[c]:
             return "none"
@@ -658,7 +657,7 @@ def to_markdown(rep, refs_by_id) -> str:
             esc = lambda c: inline_md(c, refs_by_id, order).replace("|", "\\|")
             lines += ["| " + " | ".join(esc(c) for c in b["head"]) + " |", "|" + "---|" * len(b["head"])]
             lines += ["| " + " | ".join(esc(c) for c in r) + " |" for r in b["rows"]]
-            lines += ([f"", f"_{inline_md(b['caption'], refs_by_id, order)}_"] if b.get("caption") else []) + [""]
+            lines += (["", f"_{inline_md(b['caption'], refs_by_id, order)}_"] if b.get("caption") else []) + [""]
     if rep["kind"] == "literature":
         for r in refs_by_id:
             if r not in order:

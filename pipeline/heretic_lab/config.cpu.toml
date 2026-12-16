@@ -1,4 +1,4 @@
-# Heretic 2.x config scaled for a 4-core CPU (see .10x/adrs/002-heretic-isolated-private-export.md).
+# Heretic 2.x config scaled for a 4-core CPU (see docs/design/adr/002-heretic-isolated-private-export.md).
 # Differences from config.default.toml:
 #   - Abliteration modifier instead of ARA, so the study has an explicit refusal direction to compare with neurons
 #   - float32 on CPU, fewer trials and prompts, shorter responses

@@ -3,7 +3,6 @@
 **Status:** Accepted (implemented in f984e1e)
 **Date:** 2026-11-04
 **Feature:** v3-research-lab (ADR-006 follow-up)
-**Author:** 10x-Team (Architect + Staff Engineer)
 
 ## Context
 The user asked for the same quality of 3D rendering and composition as lyramakesmusic/neuron-explorer. The v2 map was a point cloud in

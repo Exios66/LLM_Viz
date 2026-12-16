@@ -21,6 +21,9 @@ export default defineConfig({
     __BUILD_DATE__: JSON.stringify(new Date().toISOString().slice(0, 10)),
   },
   build: {
+    // three.js minifies to ~520 kB (130 kB gzip) in its own lazy chunk. scripts/budget.ts enforces
+    // per-chunk gzip budgets, which are what matter, so Vite's raw-size warning only adds noise.
+    chunkSizeWarningLimit: 600,
     rolldownOptions: {
       // three.js in its own chunk, so the 3D map's code stays cached across releases
       output: { codeSplitting: { groups: [{ name: "three", test: /[\\/]node_modules[\\/]three[\\/]/ }] } },
