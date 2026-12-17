@@ -58,8 +58,10 @@ export function FindingsPage({ atlas }: { atlas: Atlas }) {
           Every one of the {f.headline.neurons.toLocaleString()} MLP neurons in TinyStories-8M was pushed along its output direction, on three story prompts and
           from scratch, at the largest push its layer tolerates before the text falls apart. So were {f.headline.controls.toLocaleString()} random directions of
           the same size. A neuron counts as a find only when what it writes beats what random pushes write, and{" "}
-          {f.headline.neurons_above_null} of them beat every random push in their layer. Chance alone would give about{" "}
-          {Math.round(f.headline.neurons / (f.headline.controls / f.layers.length + 1))}, so the sweep is a first cut: the <a href="#/research/tinystories-robustness">robustness study</a> retests
+          {f.headline.neurons_above_null} of them beat every random push in their layer.{" "}
+          {/* the chance figure needs the per-layer control count, which is unknown when the layer data was dropped */}
+          {f.layers.length > 0 && <>Chance alone would give about {Math.round(f.headline.neurons / (f.headline.controls / f.layers.length + 1))}, so the sweep</>}
+          {f.layers.length > 0 ? " is" : "The sweep is"} a first cut: the <a href="#/research/tinystories-robustness">robustness study</a> retests
           these neurons on new prompts, and about half hold up.
         </p>
       </header>
