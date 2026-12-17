@@ -521,8 +521,14 @@ def beat_share_chance(n_ctrl: int, share: float) -> float:
 
 def above_cutoff_chance(controls, cutoff: float) -> float:
     """Chance that a unit exchangeable with the controls exceeds a cutoff taken from them: if the cutoff is the k-th
-    smallest of n controls, a new draw exceeds it with probability (n + 1 - k) / (n + 1)."""
-    k = sum(1 for c in controls if c <= cutoff)
+    smallest of n controls, a new draw exceeds it with probability (n + 1 - k) / (n + 1).
+
+    That holds only when the cutoff is one of the controls. A percentile interpolated between two of them would make it
+    an upper bound, so such a cutoff is refused. studies.py's 95th percentile of 21 controls is the 20th smallest
+    (numpy's index 0.95 * 20 = 19 is whole); it is stored rounded to 6 decimals, hence the tolerance."""
+    if not controls or min(abs(c - cutoff) for c in controls) > 5e-7:
+        raise ValueError(f"cutoff {cutoff} is not one of the {len(controls)} controls, so the rank formula does not apply")
+    k = sum(1 for c in controls if c <= cutoff + 5e-7)
     return (len(controls) + 1 - k) / (len(controls) + 1)
 
 

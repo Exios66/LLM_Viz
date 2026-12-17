@@ -70,3 +70,17 @@ def test_report_sample_prompt_count_matches_studies():
     m = re.search(r"^SAMPLE_PROMPTS = HELD_OUT\[:(\d+)\]", src, re.M)
     assert m, "studies.py no longer samples a prefix of HELD_OUT; update reports.SAMPLE_PROMPTS and this test"
     assert int(m.group(1)) == reports.SAMPLE_PROMPTS
+
+
+def test_ablation_cutoff_is_an_observed_control():
+    # the rank formula is exact only when the cutoff is one of the controls; an interpolated percentile is refused
+    import reports
+
+    controls = [0.1, 0.2, 0.3, 0.4]
+    assert reports.above_cutoff_chance(controls, 0.3) == pytest.approx(2 / 5)
+    with pytest.raises(ValueError):
+        reports.above_cutoff_chance(controls, 0.35)
+    studies = json.loads((Path(__file__).resolve().parents[2] / "web/public/data/studies.json").read_text())
+    a = studies["ablation"]
+    p = reports.above_cutoff_chance([abs(r["d_nll"]) for r in a["random"]], a["random_d_nll_p95"])
+    assert p == pytest.approx(2 / 22)
