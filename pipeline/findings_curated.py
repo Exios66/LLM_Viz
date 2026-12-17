@@ -91,7 +91,8 @@ NOTES: list[dict] = [
     {"title": "Distinctive neurons are rare, and one sweep cannot find them",
      "body": "41 of 8,192 neurons (0.5%) beat all 256 random directions in their layer: 12 in layer 0, 5, 4, 6, 2, none in "
              "layer 5, 8 in layer 6 and 4 in layer 7. If neurons behaved like random directions, 1 in 257 would do that by "
-             "chance, about 32 in all and 4 per layer. Even layer 0's 12 is unremarkable: at least one of 8 layers reaches "
+             "chance, about 32 in all and 4 per layer. These are close approximations under an idealized null: a neuron is "
+             "scored against all 256 controls, each control against the other 255, and ties count as losses. Even layer 0's 12 is unremarkable: at least one of 8 layers reaches "
              "12 by chance 43% of the time. In layer 5 a random direction (a juicy apple, then a wolf) outscores every "
              "neuron. The replication study is what separates real neurons from lucky ones: on 12 new prompts, 21 of the "
              "41 still beat 95% of fresh random directions, where chance gives about 2.5."},

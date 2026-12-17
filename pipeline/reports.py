@@ -611,9 +611,9 @@ def report_robustness(findings, studies):
           f"against the other {k - 1}, a neuron against all {k}, and a tie counts as a loss, so they are close approximations. "
           + (f"{hd['neurons_above_null']} is within that range (a count this high or higher turns up by chance {odds}). The sweep alone cannot tell real neurons from lucky ones; a fresh test can. "
              if hd["neurons_above_null"] <= hi else f"{hd['neurons_above_null']} is above that range (chance gives a count this high {odds}), but only a fresh test can say which neurons are real. ")
-          + f"This study re-runs each of those neurons on {len(studies['held_out_prompts'])} prompts it has never seen, greedy on all of them and sampled with {len(studies['seeds'])} seeds on {SAMPLE_PROMPTS}, against fresh random directions."),
+          + f"This study re-runs each of those neurons on {len(studies['held_out_prompts'])} prompts it has never seen, greedy on all of them and sampled with {len(studies['seeds'])} seeds on {SAMPLE_PROMPTS}, against fresh random directions. Each neuron's score pools all {R['cells_per_unit']} runs."),
         h("Setup"),
-        ul([f"{len(studies['held_out_prompts'])} new story openings, greedy decoding, plus 3 of them with nucleus sampling (top-p 0.9) under {len(studies['seeds'])} seeds: {R['cells_per_unit']} rollouts per neuron.",
+        ul([f"{len(studies['held_out_prompts'])} new story openings, greedy decoding, plus {SAMPLE_PROMPTS} of them with nucleus sampling (top-p 0.9) under {len(studies['seeds'])} seeds: {R['cells_per_unit']} rollouts per neuron.",
             f"{studies['n_ctrl']} new random directions per layer, drawn from a different seed than the sweep's controls.",
             "The same theme score as the sweep: the top five Poisson *z*-scores of words a push writes more often than the controls do."]),
         h("Result"),
@@ -650,7 +650,7 @@ def report_robustness(findings, studies):
                          caption="Push sizes are multiples of the layer's coherent window. Text breaks when distinct-4 coherence falls below 0.6."),
                    p(curve_note(C["units"], len(studies.get("held_out_prompts", [])) or 12))]
     hd_n = hd["neurons_above_null"]
-    summary = (f"{R['still_above_p95']} of {n} above-null neurons still beat 95% of fresh random directions on {len(studies['held_out_prompts'])} unseen prompts (greedy on all of them, sampled with {len(studies['seeds'])} seeds on {SAMPLE_PROMPTS}), "
+    summary = (f"{R['still_above_p95']} of {n} above-null neurons still beat 95% of fresh random directions on {len(studies['held_out_prompts'])} unseen prompts (greedy on all of them and sampled with {len(studies['seeds'])} seeds on {SAMPLE_PROMPTS}, pooled into {R['cells_per_unit']} runs per neuron), "
                f"where chance would give about {n * beat_share_chance(studies['n_ctrl'], 0.95):.1f}. "
                + (f"The sweep count of {hd_n} alone is within what chance gives." if hd_n <= hi
                   else f"The sweep count of {hd_n} is above what chance gives, but only the replication says which neurons are real."))
@@ -813,7 +813,7 @@ def report_cross_scale(findings, hunt, space):
             + ", and the 4B alien neuron was recovered at 0.74. Beyond about one norm, every direction degrades the text in these models. The fine-tuned Qwen2.5-0.5B tolerates up to 4× in a few layers, so the limit is set per model, not by a rule.",
             "Concept neurons are not confined to one depth. Above-null neurons per TinyStories layer: "
             + ", ".join(f"layer {x['layer']} {round(x['above_null'] * 1024)}" for x in lay)
-            + f". About {1024 / 257:.0f} per layer would pass by chance. Even the largest count, {lmax}, is unremarkable: one layer reaches it by chance {pct(lmax_p1, 1)} of the time, and at least one of the {len(lay)} layers does {pct(lmax_any)} of the time. The 4B alien neuron sits in layer 22 of 32."]),
+            + f". If neurons behaved like random directions, about {1024 / 257:.0f} per layer would pass by chance (an idealized null, so a close approximation). Even the largest count, {lmax}, is unremarkable: one layer reaches it by chance {pct(lmax_p1, 1)} of the time, and at least one of the {len(lay)} layers does {pct(lmax_any)} of the time. The 4B alien neuron sits in layer 22 of 32."]),
         h("What changes"),
         ul(["TinyStories writes only children's stories, so its themes are story beats (a villain, a loud noise, a moral). The Qwen models write chat answers, so a push changes what the assistant says about itself.",
             "Residual norms grow steeply with depth in Qwen3.5-0.8B and jump in the last layer, where a few massive activations act like biases [@sun2024]. Pushes are sized per layer for this reason.",

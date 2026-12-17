@@ -26,6 +26,8 @@ test.describe("home", () => {
     await page.goto("./");
     const dot = page.locator(".score-chart .dot-win").last();
     await expect(dot).toBeVisible();
+    // the plate must hold the recorded story before the first measurement, or a caret count of 0 proves nothing
+    await expect(page.locator(".run-push p").first()).toContainText(/\w/);
     await settled(page);
     const y0 = (await dot.boundingBox())!.y;
     // the push run types in for about two seconds; the plate must already be its final height
