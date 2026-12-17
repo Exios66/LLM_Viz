@@ -212,8 +212,9 @@ def report_qwen_hunt(hunt, space):
                     abl = f["ablation"]
                     uid = f"L{f['layer']}N{f['neuron']}"
                     theme = ", ".join(f["screen"]["theme"][:3]) or "no clear theme"
+                    # the ablation ran on the sentences of the neuron's finalist slot, which need not be this concept
                     parts.append(f"{unit_link(uid, QWEN)} ({theme}): "
-                                 f"{c} words in {u} of {n_p} rollouts against {k} for the matched random push; zeroing it changes the loss on {c} sentences "
+                                 f"{c} words in {u} of {n_p} rollouts against {k} for the matched random push; zeroing it changes the loss on {abl['concept']} sentences "
                                  f"by {abl['d_nll_concept']:+.4f} nats per token and on neutral ones by {abl['d_nll_neutral']:+.4f}")
                 out.append(p(f"**{c.capitalize()}: {len(wins[c])} neuron{'s' if len(wins[c]) > 1 else ''}.** " + "; ".join(parts) + "."))
         if wins["alien"] and all("planet" in f["screen"]["theme"] for f, _, _ in wins["alien"]):
@@ -225,13 +226,20 @@ def report_qwen_hunt(hunt, space):
                          "they are astronomy neurons that the alien lexicon happens to count"
                          + (" (every lexicon hit in their +1-window rollouts is *planet* or *planets*)" if only_planet else "")
                          + ". Nothing here matches the 4B model's extraterrestrial persona."))
-            specific = [f for f, _, _ in wins["alien"] if f["ablation"]["d_nll_concept"] > 5 * max(abs(f["ablation"]["d_nll_neutral"]), 1e-4)]
-            if specific and len(specific) < len(wins["alien"]):
-                names = ", ".join(f"L{f['layer']}·N{f['neuron']}" for f in specific)
+            # only an ablation run on alien sentences says anything about alien sentences
+            measured = [f for f, _, _ in wins["alien"] if f["ablation"]["concept"] == "alien"]
+            specific = [f for f in measured if f["ablation"]["d_nll_concept"] > 5 * max(abs(f["ablation"]["d_nll_neutral"]), 1e-4)]
+            nm = lambda fs: ", ".join(f"L{f['layer']}·N{f['neuron']}" for f in fs)
+            if specific:
                 fx = "; ".join(f"{f['ablation']['d_nll_concept']:+.4f} against {f['ablation']['d_nll_neutral']:+.4f} nats per token" for f in specific)
-                out.append(p(f"Only {names} has a concept-specific ablation effect: zeroing it raises the loss on alien sentences and barely moves it on neutral ones ({fx}). "
-                             "That is a loss effect on these sentences, not evidence that the neuron is needed to produce or represent the concept. "
-                             "Zeroing the other changes both by about the same small amount."))
+                rest = [f for f in measured if f not in specific]
+                out.append(p(f"{nm(specific)} {'has' if len(specific) == 1 else 'have'} a concept-specific ablation effect: zeroing {'it' if len(specific) == 1 else 'each'} raises the loss on alien sentences and barely moves it on neutral ones ({fx}). "
+                             "That is a loss effect on these sentences, not evidence that the neuron is needed to produce or represent the concept."
+                             + (f" Zeroing {nm(rest)} changes both by about the same small amount." if rest else "")))
+            unmeasured = [f for f, _, _ in wins["alien"] if f["ablation"]["concept"] != "alien"]
+            if unmeasured:
+                out.append(p(" ".join(f"L{f['layer']}·N{f['neuron']} has no alien-sentence ablation: it was zeroed on the {f['ablation']['concept']} sentences of its finalist slot."
+                                      for f in unmeasured)))
         wf = [f for f, _, _ in wins["alien"] if f["concept"] != "alien"]
         if wf:
             out.append(p(" ".join(f"L{f['layer']}·N{f['neuron']} entered the confirm stage in an {f['concept']} finalist slot, so it is listed with the {f['concept']} finalists." for f in wf)))
@@ -499,6 +507,11 @@ def report_em(em_hunt, null_shift, shift, screens):
     return {"slug": slug, "title": title, "kind": "study", "summary": summary, "blocks": blocks}
 
 
+# studies.py samples only the first SAMPLE_PROMPTS held-out prompts (its HELD_OUT[:3]); studies.json does not record it,
+# and this module cannot import studies.py (torch), so tests/test_published_data.py checks the two agree
+SAMPLE_PROMPTS = 3
+
+
 def beat_share_chance(n_ctrl: int, share: float) -> float:
     """Chance that a unit exchangeable with n_ctrl controls beats at least `share` of them: its count of controls beaten
     is uniform on 0..n_ctrl, and it needs ceil(share * n_ctrl) of them."""
@@ -522,7 +535,7 @@ def layer_max_chance(per_layer: int, k: int, layers: int, observed_max: int) -> 
 
 
 def null_above_all(per_layer: int, k: int, layers: int, observed: int):
-    """Exact null for "beats all k random directions in its layer" when neurons are exchangeable with the controls.
+    """Null for "beats all k random directions in its layer", idealized as neurons exchangeable with the controls.
     The per_layer neurons of a layer share one set of controls, so a layer's count X has P(X >= j) = prod_{i<j} (n-i)/(n+k-i);
     layers are independent. Returns (mean, 2.5th percentile, 97.5th percentile, P(total >= observed))."""
     sf = [1.0]
@@ -588,9 +601,11 @@ def report_robustness(findings, studies):
           f"It is more than an objection. If neurons behaved exactly like random directions, a neuron would beat all {k} controls in its layer with probability 1 in {k + 1}, "
           f"so about {mu:.0f} of {hd['neurons']:,} would do it by chance, and a sweep-wide count anywhere from about {lo} to {hi} would be unremarkable "
           f"(the {per:,} neurons of a layer all face the same strongest control, so the counts swing widely). "
+          f"These figures treat a neuron as one more random direction. The scoring comes close to that without matching it exactly: each random direction is scored "
+          f"against the other {k - 1}, a neuron against all {k}, and a tie counts as a loss, so they are close approximations. "
           + (f"{hd['neurons_above_null']} is within that range (a count this high or higher turns up by chance {odds}). The sweep alone cannot tell real neurons from lucky ones; a fresh test can. "
              if hd["neurons_above_null"] <= hi else f"{hd['neurons_above_null']} is above that range (chance gives a count this high {odds}), but only a fresh test can say which neurons are real. ")
-          + "This study re-runs each of those neurons on prompts it has never seen, greedy and sampled, against fresh random directions."),
+          + f"This study re-runs each of those neurons on {len(studies['held_out_prompts'])} prompts it has never seen, greedy on all of them and sampled with {len(studies['seeds'])} seeds on {SAMPLE_PROMPTS}, against fresh random directions."),
         h("Setup"),
         ul([f"{len(studies['held_out_prompts'])} new story openings, greedy decoding, plus 3 of them with nucleus sampling (top-p 0.9) under {len(studies['seeds'])} seeds: {R['cells_per_unit']} rollouts per neuron.",
             f"{studies['n_ctrl']} new random directions per layer, drawn from a different seed than the sweep's controls.",
@@ -629,7 +644,7 @@ def report_robustness(findings, studies):
                          caption="Push sizes are multiples of the layer's coherent window. Text breaks when distinct-4 coherence falls below 0.6."),
                    p(curve_note(C["units"], len(studies.get("held_out_prompts", [])) or 12))]
     hd_n = hd["neurons_above_null"]
-    summary = (f"{R['still_above_p95']} of {n} above-null neurons still beat 95% of fresh random directions on {len(studies['held_out_prompts'])} unseen prompts, greedy and sampled, "
+    summary = (f"{R['still_above_p95']} of {n} above-null neurons still beat 95% of fresh random directions on {len(studies['held_out_prompts'])} unseen prompts (greedy on all of them, sampled with {len(studies['seeds'])} seeds on {SAMPLE_PROMPTS}), "
                f"where chance would give about {n * beat_share_chance(studies['n_ctrl'], 0.95):.1f}. "
                + (f"The sweep count of {hd_n} alone is within what chance gives." if hd_n <= hi
                   else f"The sweep count of {hd_n} is above what chance gives, but only the replication says which neurons are real."))

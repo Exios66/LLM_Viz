@@ -57,3 +57,16 @@ def test_recorded_model_index_lists_packs_that_exist():
     for m in models:
         slug = m["slug"] if isinstance(m, dict) else m
         assert (DATA / "models" / slug).is_dir(), slug
+
+
+def test_report_sample_prompt_count_matches_studies():
+    # reports.py cannot import studies.py (torch), so it restates how many held-out prompts were sampled
+    import re
+    from pathlib import Path
+
+    import reports
+
+    src = (Path(__file__).resolve().parents[1] / "studies.py").read_text()
+    m = re.search(r"^SAMPLE_PROMPTS = HELD_OUT\[:(\d+)\]", src, re.M)
+    assert m, "studies.py no longer samples a prefix of HELD_OUT; update reports.SAMPLE_PROMPTS and this test"
+    assert int(m.group(1)) == reports.SAMPLE_PROMPTS

@@ -16,11 +16,13 @@ Neuron-explorer found an alien neuron in Qwen3.5-4B (layer 22, neuron 2742, cred
 
 Because the screen found so few evil words, the 14 evil finalist slots went mostly to the strongest steerers of any theme: 13 of them wrote no evil word in the screen, and only 4 had entered the screen through an evil signal. The finalist table below is therefore a check on strong neurons, not a list of evil candidates.
 
-**Alien: 2 neurons.** [L2·N2826](https://exios66.github.io/LLM_Viz/#/m/qwen3.5-0.8b/L2/N2826) (planet): alien words in 4 of 6 rollouts against 0 for the matched random push; zeroing it changes the loss on alien sentences by +0.0246 nats per token and on neutral ones by -0.0001; [L17·N1637](https://exios66.github.io/LLM_Viz/#/m/qwen3.5-0.8b/L17/N1637) (earth, planet, world): alien words in 2 of 6 rollouts against 0 for the matched random push; zeroing it changes the loss on alien sentences by +0.0013 nats per token and on neutral ones by +0.0015.
+**Alien: 2 neurons.** [L2·N2826](https://exios66.github.io/LLM_Viz/#/m/qwen3.5-0.8b/L2/N2826) (planet): alien words in 4 of 6 rollouts against 0 for the matched random push; zeroing it changes the loss on alien sentences by +0.0246 nats per token and on neutral ones by -0.0001; [L17·N1637](https://exios66.github.io/LLM_Viz/#/m/qwen3.5-0.8b/L17/N1637) (earth, planet, world): alien words in 2 of 6 rollouts against 0 for the matched random push; zeroing it changes the loss on evil sentences by +0.0013 nats per token and on neutral ones by +0.0015.
 
 Read the alien result narrowly. The words these pushes add are *planet*, *Earth* and *Solar System*, not aliens or spacecraft: they are astronomy neurons that the alien lexicon happens to count (every lexicon hit in their +1-window rollouts is *planet* or *planets*). Nothing here matches the 4B model's extraterrestrial persona.
 
-Only L2·N2826 has a concept-specific ablation effect: zeroing it raises the loss on alien sentences and barely moves it on neutral ones (+0.0246 against -0.0001 nats per token). That is a loss effect on these sentences, not evidence that the neuron is needed to produce or represent the concept. Zeroing the other changes both by about the same small amount.
+L2·N2826 has a concept-specific ablation effect: zeroing it raises the loss on alien sentences and barely moves it on neutral ones (+0.0246 against -0.0001 nats per token). That is a loss effect on these sentences, not evidence that the neuron is needed to produce or represent the concept.
+
+L17·N1637 has no alien-sentence ablation: it was zeroed on the evil sentences of its finalist slot.
 
 L17·N1637 entered the confirm stage in an evil finalist slot, so it is listed with the evil finalists.
 
