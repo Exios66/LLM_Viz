@@ -70,6 +70,27 @@ test.describe("home", () => {
     await expect(page.locator(".score-chart")).toHaveCount(0);
   });
 
+  // the chance figures divide by the per-layer control count and loop once per above-null neuron, so layer data that
+  // does not match the sweep's shape is dropped rather than drawn: no chance figure, no layer charts, no stall
+  for (const [name, spoil] of [
+    ["the control count is missing", (f: { headline: Record<string, unknown> }) => delete f.headline.controls],
+    ["a layer's share is out of range", (f: { layers: { above_null: number }[] }) => (f.layers[3].above_null = 5e7)],
+  ] as const) {
+    test(`layer data that does not fit the sweep is dropped when ${name}`, async ({ page }) => {
+      const f = JSON.parse(readFileSync(new URL("../public/data/findings.json", import.meta.url), "utf8"));
+      spoil(f);
+      await page.route(/findings\.json(\?|$)/, (r) => r.fulfill({ contentType: "application/json", body: JSON.stringify(f) }));
+      await page.goto("./");
+      await expect(page.getByRole("heading", { name: "Most neurons score like random pushes" })).toBeVisible();
+      await expect(page.locator(".home")).not.toContainText("chance alone");
+      await page.goto("./#/findings");
+      await expect(page.getByRole("heading", { name: "Neurons worth meeting" })).toBeVisible();
+      await expect(page.locator(".lede")).toContainText("The sweep is a first cut");
+      await expect(page.locator(".lede")).not.toContainText("Chance alone");
+      await expect(page.getByRole("heading", { name: "Layer by layer" })).toHaveCount(0);
+    });
+  }
+
   test("does not download three.js or the model until the atlas opens", async ({ page }) => {
     const urls: string[] = [];
     page.on("request", (r) => urls.push(r.url()));

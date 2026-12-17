@@ -20,8 +20,9 @@ export function Toc({ scope, selector, deps }: { scope: RefObject<HTMLElement | 
   useEffect(() => {
     const root = scope.current;
     if (!root) return;
-    // Ids this component wrote are marked, and rewritten from the current text every time: React reuses heading nodes
-    // between reports, so a kept id would name the previous report's heading. Ids the markup set (refs-title) stay.
+    // Ids this component wrote are marked, and rewritten from the current text every time, so an id always matches its
+    // heading even if a heading node is reused with new text (ReportView remounts per report today; the rail does not
+    // rely on that). Ids the markup set (refs-title) stay.
     // A generated id also steps around any id already used elsewhere in the document.
     const seen = new Set<string>();
     const found = [...root.querySelectorAll<HTMLElement>(selector)].map((el) => {

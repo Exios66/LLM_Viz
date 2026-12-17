@@ -159,7 +159,7 @@ export function HomePage() {
           <div className="evidence-copy">
             <h2 id="evidence-title" className="section-title">Most neurons score like random pushes</h2>
             <p>
-              Each of the {f.headline.neurons.toLocaleString()} neurons was pushed at the largest size its layer tolerates, and the theme of the text it wrote
+              Each of the {f.headline.neurons.toLocaleString()} neurons was pushed at four sizes, up to 1.5 times the largest its layer tolerates, and the theme of the text it wrote
               was scored against {ctrlPerLayer !== null ? `${ctrlPerLayer} ` : ""}random directions pushed by the same amount in that layer. The two distributions have nearly the same shape.{" "}
               {f.headline.neurons_above_null} neurons beat every random push in their layer
               {chance !== null ? `, but chance alone would put about ${chance} there` : ""}, so one sweep is only a first cut. The{" "}
@@ -167,7 +167,7 @@ export function HomePage() {
             </p>
             <p>
               Asking only whether the steered text has a theme would pass {Math.round((f.headline.neurons_naive_theme / f.headline.neurons) * 100)}% of the
-              neurons, and {Math.round((f.headline.controls_naive_theme / f.headline.controls) * 100)}% of the random directions.
+              neurons{f.headline.controls > 0 ? `, and ${Math.round((f.headline.controls_naive_theme / f.headline.controls) * 100)}% of the random directions` : ""}.
             </p>
           </div>
           <div className="evidence-plate">

@@ -121,10 +121,19 @@ export function sanitizeFindings(raw: unknown, m: { layers: number; neurons: num
     neurons_above_null: n0(h.neurons_above_null), neurons: n0(h.neurons), controls_naive_theme: n0(h.controls_naive_theme),
     controls: n0(h.controls), neurons_naive_theme: n0(h.neurons_naive_theme),
   };
+  // The per-layer charts and every chance figure divide the headline by the layer count and loop once per above-null
+  // neuron in a layer, so keep the layers only when the headline matches the sweep's shape and each share is a share.
+  // An empty list hides the layer charts and the chance figures.
+  const share = (x: unknown) => typeof x === "number" && x >= 0 && x <= 1;
+  const fits =
+    Number.isInteger(m.layers) && Number.isInteger(m.neurons) && m.layers > 0 && m.neurons > 0 &&
+    headline.neurons === m.layers * m.neurons && Number.isInteger(headline.controls / m.layers) && headline.controls > 0 &&
+    Array.isArray(f.layers) && f.layers.length === m.layers &&
+    f.layers.every((x) => !!x && typeof x === "object" && share(x.above_null) && share(x.rw_share));
   return {
     generated: str(f.generated, 40),
     headline,
-    layers: Array.isArray(f.layers) && f.layers.length === m.layers ? f.layers : [],
+    layers: fits ? f.layers! : [],
     cards,
     reference: (Array.isArray(f.reference) ? f.reference : []).filter((r) => r && typeof r.id === "string" && /^https:\/\//.test(String(r.source))),
     notes: (Array.isArray(f.notes) ? f.notes : []).filter((n) => n && typeof n.title === "string" && typeof n.body === "string"),

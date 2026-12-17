@@ -55,9 +55,9 @@ export function FindingsPage({ atlas }: { atlas: Atlas }) {
         <p className="eyebrow">Steering sweep, TinyStories-8M</p>
         <h2 className="page-title">What pushing every neuron did</h2>
         <p className="lede">
-          Every one of the {f.headline.neurons.toLocaleString()} MLP neurons in TinyStories-8M was pushed along its output direction, on three story prompts and
-          from scratch, at the largest push its layer tolerates before the text falls apart. So were {f.headline.controls.toLocaleString()} random directions of
-          the same size. A neuron counts as a find only when what it writes beats what random pushes write, and{" "}
+          Every one of the {f.headline.neurons.toLocaleString()} MLP neurons in TinyStories-8M was pushed along its output direction ten times: at −1, +0.5 and
+          +1 times the largest push its layer tolerates before the text falls apart on three story prompts, and at 1.5 times it from scratch. So were{" "}
+          {f.headline.controls.toLocaleString()} random directions of the same sizes. A neuron counts as a find only when what it writes beats what random pushes write, and{" "}
           {f.headline.neurons_above_null} of them beat every random push in their layer.{" "}
           {/* the chance figure needs the per-layer control count, which is unknown when the layer data was dropped */}
           {f.layers.length > 0 && <>Chance alone would give about {Math.round(f.headline.neurons / (f.headline.controls / f.layers.length + 1))}, so the sweep</>}
