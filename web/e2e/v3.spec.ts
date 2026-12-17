@@ -105,24 +105,23 @@ test.describe("home", () => {
     expect(urls.some((u) => /assets\/three-/.test(u))).toBe(true);
   });
 
-  // 640 KB: Home's own code and data, plus web fonts (~300 KB of the total) and the recorded-model registry.
-  // The real guard is the heavy-file check below; the byte budget catches anything large slipping onto Home.
-  test("performance budget: Home skips the heavy data and stays under 640 KB", async ({ page }) => {
-    let bytes = 0;
+  // 420 KB of the site's own files: Home's code, styles, findings and the recorded-model registry (about 367 KB today).
+  // Web fonts come from Google, which sizes them per browser and changes them on its own schedule, so they are not
+  // counted. The real guard is the heavy-file check below; the byte budget catches anything large slipping onto Home.
+  test("performance budget: Home skips the heavy data and stays under 420 KB of its own files", async ({ page, baseURL }) => {
+    const origin = new URL(baseURL!).origin;
     const urls: string[] = [];
-    page.on("response", async (r) => {
+    const sizes: Promise<number>[] = []; // every body read, awaited before the sum, so a slow response is never missed
+    page.on("response", (r) => {
       urls.push(r.url());
-      try {
-        bytes += (await r.body()).length;
-      } catch {
-        /* redirects and aborted requests have no body */
-      }
+      if (new URL(r.url()).origin === origin) sizes.push(r.body().then((b) => b.length, () => 0)); // redirects have no body
     });
     await page.goto("./");
     await expect(page.locator(".score-chart svg")).toBeVisible();
     await page.waitForLoadState("networkidle");
     for (const heavy of ["model.bin", "atlas.bin", "corpus.bin", "sweep.bin", "tokenizer.json"]) expect(urls.some((u) => u.includes(heavy)), `${heavy} on home`).toBe(false);
-    expect(bytes, "uncompressed bytes loaded by Home").toBeLessThan(640 * 1024);
+    const bytes = (await Promise.all(sizes)).reduce((a, b) => a + b, 0);
+    expect(bytes, "uncompressed bytes of the site's own files loaded by Home").toBeLessThan(420 * 1024);
   });
 
   test("the hero call to action opens the villain neuron in the steering tab", async ({ page }) => {
