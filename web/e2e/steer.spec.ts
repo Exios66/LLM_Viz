@@ -100,6 +100,18 @@ test.describe("findings", () => {
     await expect(page.locator(".notice.inline")).toContainText("not-a-card");
   });
 
+  test("a card link from another page lands on the card, not the top of the page", async ({ page }) => {
+    // with the Findings page and the sweep already loaded, the page and the card arrive in one render: the reset to
+    // the top that a new page gets must not undo the scroll to the card
+    await page.goto("./#/findings");
+    const id = (await page.locator(".card:not(.ref-card)").nth(6).getAttribute("id"))!.replace(/^card-/, "");
+    await page.getByRole("navigation", { name: "Sections" }).getByRole("link", { name: "Overview" }).click();
+    await expect(page.getByRole("heading", { level: 1, name: /Push one neuron/ })).toBeVisible();
+    await page.evaluate((card) => { location.hash = `#/findings/${card}`; }, id);
+    await expect(page.locator(`#card-${id}`)).toHaveClass(/active/);
+    await expect(page.locator(`#card-${id}`)).toBeInViewport();
+  });
+
   test("Replay reproduces each recorded continuation token for token", { tag: "@xb" }, async ({ page }) => {
     test.setTimeout(240_000);
     await page.goto("./#/findings");

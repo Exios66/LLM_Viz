@@ -1,6 +1,13 @@
 import { readFileSync } from "node:fs";
 import AxeBuilder from "@axe-core/playwright";
+import type { Page } from "@playwright/test";
 import { test, expect, openAtlas, waitForModel, inspector } from "./fixtures";
+
+/** Wait out the two moves the home page makes on purpose: the web fonts' swap and its 320 ms entrance slide. */
+async function settled(page: Page) {
+  await page.evaluate(() => document.fonts.ready);
+  await page.locator(".home").evaluate((el) => Promise.all(el.getAnimations().map((a) => a.finished)));
+}
 
 test.describe("home", () => {
   test("shows the recorded push, its control and the score chart", { tag: "@xb" }, async ({ page }) => {
@@ -14,11 +21,29 @@ test.describe("home", () => {
     await expect(chart.locator(".dot-win")).toHaveCount(41);
   });
 
+  test("the typed-in story reserves its height, so the page below does not move", async ({ page }) => {
+    await page.setViewportSize({ width: 900, height: 900 }); // one column: the plate's height moves everything below it
+    await page.goto("./");
+    const dot = page.locator(".score-chart .dot-win").last();
+    await expect(dot).toBeVisible();
+    // the plate must hold the recorded story before the first measurement, or a caret count of 0 proves nothing
+    await expect(page.locator(".run-push p").first()).toContainText(/\w/);
+    await settled(page);
+    const y0 = (await dot.boundingBox())!.y;
+    // the push run types in for about two seconds; the plate must already be its final height
+    await expect(page.locator(".run-push .caret")).toHaveCount(0, { timeout: 20_000 });
+    expect((await dot.boundingBox())!.y).toBe(y0);
+  });
+
   test("the score chart explains a bin on hover and has a table view", { tag: "@xb" }, async ({ page }) => {
     await page.goto("./");
     const chart = page.locator(".score-chart");
     const dot = chart.locator(".dot-win").last();
     await expect(dot).toBeVisible();
+    // the dot sits near the top of its bin's hover area, so a page move after this measure would take it out from
+    // under the pointer and close the tip (the typed-in story used to do that; the test above guards it)
+    await settled(page);
+    await dot.scrollIntoViewIfNeeded(); // the chart sits below the hero and the experiment plate
     const box = (await dot.boundingBox())!;
     await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
     await expect(chart.locator(".chart-tip")).toContainText(/beat every random push/);
@@ -46,6 +71,27 @@ test.describe("home", () => {
     await expect(page.getByRole("heading", { name: "Most neurons score like random pushes" })).toBeVisible();
     await expect(page.locator(".score-chart")).toHaveCount(0);
   });
+
+  // the chance figures divide by the per-layer control count and loop once per above-null neuron, so layer data that
+  // does not match the sweep's shape is dropped rather than drawn: no chance figure, no layer charts, no stall
+  for (const [name, spoil] of [
+    ["the control count is missing", (f: { headline: Record<string, unknown> }) => delete f.headline.controls],
+    ["a layer's share is out of range", (f: { layers: { above_null: number }[] }) => (f.layers[3].above_null = 5e7)],
+  ] as const) {
+    test(`layer data that does not fit the sweep is dropped when ${name}`, async ({ page }) => {
+      const f = JSON.parse(readFileSync(new URL("../public/data/findings.json", import.meta.url), "utf8"));
+      spoil(f);
+      await page.route(/findings\.json(\?|$)/, (r) => r.fulfill({ contentType: "application/json", body: JSON.stringify(f) }));
+      await page.goto("./");
+      await expect(page.getByRole("heading", { name: "Most neurons score like random pushes" })).toBeVisible();
+      await expect(page.locator(".home")).not.toContainText("chance alone");
+      await page.goto("./#/findings");
+      await expect(page.getByRole("heading", { name: "Neurons worth meeting" })).toBeVisible();
+      await expect(page.locator(".lede")).toContainText("The sweep is a first cut");
+      await expect(page.locator(".lede")).not.toContainText("Chance alone");
+      await expect(page.getByRole("heading", { name: "Layer by layer" })).toHaveCount(0);
+    });
+  }
 
   test("does not download three.js or the model until the atlas opens", async ({ page }) => {
     const urls: string[] = [];

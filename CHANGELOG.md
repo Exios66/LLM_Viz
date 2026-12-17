@@ -6,7 +6,8 @@ The first tagged release. It brings together the work below, which was deployed 
 
 ### Research
 - An exhaustive steering sweep of all 8,192 TinyStories-8M MLP neurons against 2,048 random-direction controls,
-  scored by a leave-one-out Poisson test. 41 neurons beat every control in their layer.
+  scored by a leave-one-out Poisson test. 41 neurons beat every control in their layer, within the ≈32 that chance
+  gives; 21 of them replicate on unseen prompts, where chance gives about 2.5.
 - TinyStories studies: robustness on unseen prompts, single-neuron and family ablation, circuits and families.
 - A staged hunt for "evil" and "alien" neurons in Qwen3.5-0.8B (discover, int8 screen, fp32 confirm). The result is negative.
 - An emergent-misalignment model organism (Qwen2.5-0.5B fine-tuned on bad medical advice) compared with its base model.
@@ -27,6 +28,10 @@ The first tagged release. It brings together the work below, which was deployed 
 - Size budgets for every script chunk, and a deploy that needs three green runs in a row by default (`RELEASE_RUNS` sets the count).
 
 ### Changed in this release
+- Design refresh (ADR-009): a layer-stack hero on Home, a three-column experiment plate, a numbers band, segmented
+  tracks, glass panels on the atlas and an "On this page" column on Method and the reports.
+- Validated every published number against the committed data. The claims now give each count's chance
+  expectation, the README table shows which showcase neurons replicate, and the Findings charts show a chance line.
 - Added pytest unit and data-consistency tests for the pipeline, and a ruff config in `pyproject.toml`.
   Fixed the lint findings: unused imports and variables.
 - Moved the architecture decision records, design spec and site review into `docs/design/`, and removed internal

@@ -19,6 +19,7 @@ paths in older records can predate a rename (the Heretic study, planned as `pipe
 | [006](adr/006-ui-polish-design-system.md) | The "dark-field specimen atlas" design system: colour tokens checked for colour-vision deficiency and contrast | Accepted |
 | [007](adr/007-em-model-organism-pack.md) | An emergently misaligned fine-tune as a model organism, compared with its base model | Accepted |
 | [008](adr/008-map-transformer-diagram.md) | The 3D map rebuilt as a transformer diagram with a two-hop connection web | Accepted |
+| [009](adr/009-design-refresh.md) | Design refresh: the layer-stack hero, segmented tracks and instrument chrome, on ADR-006's identity | Accepted |
 
 ## Spec and review
 
@@ -27,3 +28,5 @@ paths in older records can predate a rename (the Heretic study, planned as `pipe
   overhaul.
 - [Site review](2026-11-04-site-review.md) (2026-11-04). A crawl of the deployed site on desktop and phone
   widths plus a dependency audit, with each finding and its fix.
+- [Data validation](2026-11-07-data-validation.md) (2026-11-07). Every published number recomputed from the committed
+  data, and the claims that overstated it, such as a headline count that turned out to be within chance.
